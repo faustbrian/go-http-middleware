@@ -16,7 +16,7 @@ Reproduce with `git ls-files '*.go'`, both go.mod files, catalogs and shared
 `source-docs inventory --json` / `source-docs check --json`. Initial checker
 finds 137 exported-member/method omissions; counts locate gaps, not useful
 contract proof. No generated Go, generator directives, build/platform variants
-or unfinished debt markers exist. Eight fuzz targets, six benchmarks, two
+or unfinished debt markers exist. Nine fuzz targets, six benchmarks, two
 runnable root Examples, real-HTTP response/interface tests and nested provider
 composition tests are inventoried; their unchanged runtime claims are not
 requalified by this prose pass.

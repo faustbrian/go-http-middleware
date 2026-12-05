@@ -101,6 +101,11 @@ operations:
         fuzz: '^FuzzConfiguredHeaderValues$'
         budget: 10000x
         timeout: 20m
+      - type: go-test
+        packages: [./observe]
+        fuzz: '^FuzzBoundedKeepsValidUTF8Valid$'
+        budget: 10000x
+        timeout: 20m
   - module: .
     gate: benchmark
     steps:

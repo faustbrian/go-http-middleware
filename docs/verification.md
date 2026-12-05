@@ -31,7 +31,7 @@ production service.
 
 Fuzzing covers descriptor names, request IDs, request body limits, forwarding
 fields, CORS origins and preflights, media negotiation, content coding, and
-configured security headers. The curated mutation
+configured security headers, and observation bounds. The curated mutation
 set targets composition depth, duplicates, conditions, short circuits, trust
 selection, CORS decisions, coding and media negotiation, limits, cancellation,
 timeouts, status commitment, recovery, and observation privacy. Each mutant

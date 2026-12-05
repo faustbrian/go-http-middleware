@@ -81,7 +81,7 @@ golib mutation --module . --package ./admission
 
 `make specification-check` validates the register offline;
 `make specification-check-online` explicitly refreshes reviewed source digests.
-`make check-full` retains online validation, all eight native 10000x fuzz budgets,
+`make check-full` retains online validation, all nine native 10000x fuzz budgets,
 HTTP conformance, pinned sibling interoperability and benchmarks. For a relevant
 public-consumer change, the owned harness can also run independently:
 
@@ -101,8 +101,8 @@ The separate [selected-assurance caller](.github/workflows/assurance.yml) runs
 only on main, every Saturday at 04:11 UTC. It rotates one current declared root
 fuzz target for 30 seconds, exploring:
 descriptor validity, request/body/header limits, proxy trust, CORS and
-content negotiation boundaries.
-The eight declared root-module targets use in-process HTTP fixtures, not a
+content negotiation boundaries, and observation bounds.
+The nine declared root-module targets use in-process HTTP fixtures, not a
 live deployment. The owned sibling interoperability harness and full HTTP
 conformance remain separate.
 
