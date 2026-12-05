@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 )
 
 func TestConfigurationAndOutcomeTruthTable(t *testing.T) {
@@ -135,4 +136,59 @@ func TestObserverPanicPolicy(t *testing.T) {
 		}
 	}()
 	middleware(http.NotFoundHandler()).ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/", nil))
+}
+
+func TestBoundedNeverSplitsUTF8Characters(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name, value, want string
+		maximum           int
+	}{
+		{name: "short", value: "aé", maximum: 8, want: "aé"},
+		{name: "ascii", value: "abcdef", maximum: 4, want: "abcd"},
+		{name: "boundary", value: "abé", maximum: 4, want: "abé"},
+		{name: "two byte", value: "abcé", maximum: 4, want: "abc"},
+		{name: "three byte", value: "ab€", maximum: 4, want: "ab"},
+		{name: "four byte", value: "a😀b", maximum: 4, want: "a"},
+		{name: "replacement character", value: "a�b", maximum: 3, want: "a"},
+		{name: "invalid lead byte", value: "abc\xffd", maximum: 4, want: "abc\xff"},
+		{name: "stray continuation", value: "abc\x80\x80", maximum: 4, want: "abc\x80"},
+		{name: "truncated character", value: "ab\xe2\x82z", maximum: 4, want: "ab\xe2\x82"},
+		{name: "all continuation", value: "\x80\x80\x80\x80\x80", maximum: 4, want: "\x80\x80\x80\x80"},
+	} {
+		if got := bounded(tc.value, tc.maximum); got != tc.want {
+			t.Errorf("%s: bounded(%q, %d) = %q, want %q", tc.name, tc.value, tc.maximum, got, tc.want)
+		}
+	}
+}
+
+func TestRouteAndClientClassKeepUTF8Valid(t *testing.T) {
+	t.Parallel()
+	var event Event
+	// The 128- and 64-byte limits fall in the middle of the three-byte euro sign.
+	route := strings.Repeat("r", 127) + "€tail"
+	client := strings.Repeat("c", 63) + "€tail"
+	middleware, err := New(Policy{Observer: func(_ context.Context, value Event) { event = value }, ClientClass: func(*http.Request) string { return client }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	middleware(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		if !RecordRoute(r, route) {
+			t.Fatal("route was not recorded")
+		}
+	})).ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/", nil))
+	if event.Route != strings.Repeat("r", 127) || !utf8.ValidString(event.Route) {
+		t.Fatalf("route = %q", event.Route)
+	}
+	if event.ClientClass != strings.Repeat("c", 63) || !utf8.ValidString(event.ClientClass) {
+		t.Fatalf("client class = %q", event.ClientClass)
+	}
+	middleware, err = New(Policy{Observer: func(_ context.Context, value Event) { event = value }, Route: func(*http.Request) string { return route }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	middleware(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})).ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/", nil))
+	if event.Route != strings.Repeat("r", 127) || !utf8.ValidString(event.Route) {
+		t.Fatalf("extracted route = %q", event.Route)
+	}
 }

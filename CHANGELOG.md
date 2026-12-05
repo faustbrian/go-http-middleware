@@ -4,6 +4,13 @@ This project follows Semantic Versioning and Keep a Changelog.
 
 ## Unreleased
 
+### Fixed
+
+- Observation no longer cuts a route or client class inside a UTF-8
+  character: truncation moves back to the character's first byte, so
+  observers receive valid UTF-8. Bytes that are already invalid are still
+  cut by bytes.
+
 ### Changed
 
 - Clarify middleware ordering, borrowed callback/request ownership, cancellation,

@@ -704,9 +704,9 @@ func RecordRoute(request *http.Request, route string) bool
     RecordRoute stores a bounded route classification for the outer observation
     layer. Route-local middleware may call it after a router has matched.
     It returns false when request is nil or observation middleware is absent.
-    Last recorded value wins under the request-scoped lock; truncation is
-    by bytes and can split UTF-8. The route is not validated or sanitized;
-    use trusted labels.
+    Last recorded value wins under the request-scoped lock; truncation is by
+    bytes and moves back to the start of a UTF-8 character it would split.
+    The route is not validated or sanitized; use trusted labels.
 
 
 TYPES
@@ -727,7 +727,7 @@ func (e *ConfigError) Unwrap() error
 type Event struct {
 	// Method is a known HTTP method or OTHER.
 	Method string
-	// Route is caller-selected metadata truncated to 128 bytes; no privacy/cardinality sanitization is applied.
+	// Route is caller-selected metadata truncated to at most 128 bytes without splitting a UTF-8 character; no privacy/cardinality sanitization is applied.
 	Route string
 	// Status is recorded final status or 200 when absent; informational responses alone do not commit.
 	Status int
@@ -739,7 +739,7 @@ type Event struct {
 	Proto string
 	// Outcome gives panic precedence over cancellation, then status classification.
 	Outcome Outcome
-	// ClientClass is caller-selected metadata truncated to 64 bytes, potentially splitting UTF-8.
+	// ClientClass is caller-selected metadata truncated to at most 64 bytes without splitting a UTF-8 character.
 	ClientClass string
 }
     Event does not automatically collect paths, queries, headers, payloads,

@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/faustbrian/go-http-middleware/v2/internal/httpx"
 )
@@ -38,7 +39,7 @@ const (
 type Event struct {
 	// Method is a known HTTP method or OTHER.
 	Method string
-	// Route is caller-selected metadata truncated to 128 bytes; no privacy/cardinality sanitization is applied.
+	// Route is caller-selected metadata truncated to at most 128 bytes without splitting a UTF-8 character; no privacy/cardinality sanitization is applied.
 	Route string
 	// Status is recorded final status or 200 when absent; informational responses alone do not commit.
 	Status int
@@ -50,7 +51,7 @@ type Event struct {
 	Proto string
 	// Outcome gives panic precedence over cancellation, then status classification.
 	Outcome Outcome
-	// ClientClass is caller-selected metadata truncated to 64 bytes, potentially splitting UTF-8.
+	// ClientClass is caller-selected metadata truncated to at most 64 bytes without splitting a UTF-8 character.
 	ClientClass string
 }
 
@@ -140,7 +141,8 @@ func New(policy Policy) (func(http.Handler) http.Handler, error) {
 // layer. Route-local middleware may call it after a router has matched. It
 // returns false when request is nil or observation middleware is absent. Last
 // recorded value wins under the request-scoped lock; truncation is by bytes and
-// can split UTF-8. The route is not validated or sanitized; use trusted labels.
+// moves back to the start of a UTF-8 character it would split. The route is not
+// validated or sanitized; use trusted labels.
 func RecordRoute(request *http.Request, route string) bool {
 	if request == nil {
 		return false
@@ -181,8 +183,27 @@ func notify(ctx context.Context, policy Policy, event Event) {
 	defer func() { _ = recover() }()
 	policy.Observer(ctx, event)
 }
+
+// bounded cuts value to at most maximum bytes without splitting a valid UTF-8
+// character: when the cut falls inside one, it moves back to the character's
+// first byte. Bytes that are already invalid UTF-8 are cut where they fall.
 func bounded(value string, maximum int) string {
-	return value[:min(len(value), maximum)]
+	if len(value) <= maximum {
+		return value
+	}
+	for start := maximum; start >= 0 && start > maximum-utf8.UTFMax; start-- {
+		if !utf8.RuneStart(value[start]) {
+			continue
+		}
+		r, size := utf8.DecodeRuneInString(value[start:])
+		if r != utf8.RuneError || size > 1 {
+			if start+size > maximum {
+				return value[:start]
+			}
+		}
+		break
+	}
+	return value[:maximum]
 }
 func metadata(extractor func(*http.Request) string, request *http.Request, maximum int) (value string) {
 	if extractor == nil {
