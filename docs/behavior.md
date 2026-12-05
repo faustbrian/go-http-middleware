@@ -135,5 +135,6 @@ observation metadata for bare upgrades. It is not a net/http interpretation.
 
 Observation bounds caller classifications by bytes, not privacy or cardinality;
 truncation moves back to the start of a UTF-8 character it would split.
+Input that is already invalid UTF-8 is cut by bytes and may stay invalid.
 Injected clock panics can prevent events. Recovery stack capture is bounded but
 not redacted; application observers own its privacy.

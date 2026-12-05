@@ -155,11 +155,37 @@ func TestBoundedNeverSplitsUTF8Characters(t *testing.T) {
 		{name: "stray continuation", value: "abc\x80\x80", maximum: 4, want: "abc\x80"},
 		{name: "truncated character", value: "ab\xe2\x82z", maximum: 4, want: "ab\xe2\x82"},
 		{name: "all continuation", value: "\x80\x80\x80\x80\x80", maximum: 4, want: "\x80\x80\x80\x80"},
+		{name: "three byte after first", value: "abc€", maximum: 4, want: "abc"},
+		{name: "four byte after first", value: "abc😀", maximum: 4, want: "abc"},
+		{name: "four byte after second", value: "ab😀", maximum: 4, want: "ab"},
+		{name: "surrogate across cut", value: "ab\xed\xa0\x80", maximum: 4, want: "ab\xed\xa0"},
+		{name: "overlong across cut", value: "abc\xc0\x80", maximum: 4, want: "abc\xc0"},
+		{name: "tiny limit", value: "€", maximum: 1, want: ""},
+		{name: "tiny limit invalid", value: "\x80\x80", maximum: 1, want: "\x80"},
+		{name: "zero limit", value: "abc", maximum: 0, want: ""},
 	} {
 		if got := bounded(tc.value, tc.maximum); got != tc.want {
 			t.Errorf("%s: bounded(%q, %d) = %q, want %q", tc.name, tc.value, tc.maximum, got, tc.want)
 		}
 	}
+}
+
+func FuzzBoundedKeepsValidUTF8Valid(f *testing.F) {
+	for _, seed := range []string{"", "abc", "ab€", "a😀b", "é"} {
+		f.Add(seed, 4)
+	}
+	f.Fuzz(func(t *testing.T, value string, maximum int) {
+		if maximum < 0 || maximum > 1024 || !utf8.ValidString(value) {
+			t.Skip()
+		}
+		got := bounded(value, maximum)
+		if !strings.HasPrefix(value, got) || !utf8.ValidString(got) || len(got) > maximum {
+			t.Fatalf("bounded(%q, %d) = %q", value, maximum, got)
+		}
+		if len(value) > maximum && len(got) <= maximum - utf8.UTFMax {
+			t.Fatalf("bounded(%q, %d) = %q cut more than one character", value, maximum, got)
+		}
+	})
 }
 
 func TestRouteAndClientClassKeepUTF8Valid(t *testing.T) {
