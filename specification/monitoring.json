@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "reviewed_at": "2026-09-03",
+  "reviewed_at": "2026-12-05",
   "review_interval_days": 90,
   "authorities": [
     {
@@ -48,7 +48,7 @@
       "kind": "errata",
       "version": "",
       "url": "https://errata.rfc-editor.org/search/?rfc_number=9110&presentation=records",
-      "sha256": "cec32fd170146656d933f627b512f2e027ae5c3592f5ec7760c3627493b30505",
+      "sha256": "bdd312bd1c1dc5b04ac86286bf6f1eca35fb70371c3900d8638fe98ba16c963f",
       "specifications": [
         "RFC 9110 HTTP Semantics"
       ]
@@ -68,7 +68,7 @@
       "kind": "errata",
       "version": "",
       "url": "https://errata.rfc-editor.org/search/?rfc_number=9111&presentation=records",
-      "sha256": "7726c1fc8af83c82e6f60fc9e65e90a293415520e8a022be3882be01672b3346",
+      "sha256": "6b3a879ee420ab02ebb093789f5ac2799c5a976a8b394c20ea61f97bd3989e5c",
       "specifications": [
         "RFC 9111 HTTP Caching"
       ]
@@ -148,7 +148,7 @@
       "kind": "releases",
       "version": "",
       "url": "https://api.github.com/repos/whatwg/fetch/commits?path=fetch.bs&per_page=1",
-      "sha256": "d9f2bf9d5ffd083606c2da8e8dd75ca4ac9511910341eb8a8218642e50bd4258",
+      "sha256": "be3f93514b311eaaca5ea5fb649a5c9635ec233dd370ac3cce9843565dbb6f8c",
       "specifications": [
         "WHATWG Fetch CORS protocol at 586cd2a44c2a"
       ]
@@ -168,7 +168,7 @@
       "kind": "releases",
       "version": "",
       "url": "https://api.github.com/repos/whatwg/url/commits?path=url.bs&per_page=1",
-      "sha256": "d83ce572aa88609fb260c751605eeb574ad758469a0e150bd8a470d1b0d1a832",
+      "sha256": "4bda1db355f26d8017705b9ddf3c38a9d69888bef5262ea49be8315f94326ca4",
       "specifications": [
         "WHATWG URL origin model at 9dc3827fc722"
       ]
