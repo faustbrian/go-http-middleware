@@ -2,7 +2,7 @@
 
 This project follows Semantic Versioning and Keep a Changelog.
 
-## Unreleased
+## 2.1.1 - 2026-12-05
 
 ### Fixed
 
