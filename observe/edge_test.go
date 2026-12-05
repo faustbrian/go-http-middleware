@@ -182,7 +182,7 @@ func FuzzBoundedKeepsValidUTF8Valid(f *testing.F) {
 		if !strings.HasPrefix(value, got) || !utf8.ValidString(got) || len(got) > maximum {
 			t.Fatalf("bounded(%q, %d) = %q", value, maximum, got)
 		}
-		if len(value) > maximum && len(got) <= maximum - utf8.UTFMax {
+		if len(value) > maximum && len(got) <= maximum-utf8.UTFMax {
 			t.Fatalf("bounded(%q, %d) = %q cut more than one character", value, maximum, got)
 		}
 	})
