@@ -7,7 +7,7 @@ require (
 	github.com/faustbrian/go-authorization v1.1.0
 	github.com/faustbrian/go-correlation v1.1.4
 	github.com/faustbrian/go-http-client/v2 v2.1.0
-	github.com/faustbrian/go-http-middleware/v2 v2.1.0
+	github.com/faustbrian/go-http-middleware/v2 v2.1.1
 	github.com/faustbrian/go-jsonapi/v2 v2.0.1
 	github.com/faustbrian/go-jsonrpc v1.1.3
 	github.com/faustbrian/go-log/v2 v2.0.3
