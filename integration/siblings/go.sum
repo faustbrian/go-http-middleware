@@ -16,8 +16,8 @@ github.com/faustbrian/go-correlation v1.1.4 h1:cAYGAZuIasisU8jZH1JvilcwpiBD+ki/D
 github.com/faustbrian/go-correlation v1.1.4/go.mod h1:56hgHguetfhbXDTxsyklWmZf9mvwxBLbxiK0UMqThtU=
 github.com/faustbrian/go-http-client/v2 v2.1.0 h1:+T/J2HpuEbejoNMA2CVa+L+KzrIlWtWCKinXmamBIKk=
 github.com/faustbrian/go-http-client/v2 v2.1.0/go.mod h1:JSy0AqXH6QLNc23ZerwmGE46JZU4NKXQQmuEjTNKAKw=
-github.com/faustbrian/go-http-middleware/v2 v2.1.0 h1:r5wqXFcwXHo+2ADbr8bfQHI1NpSz7TwS/oUFUbTiuiU=
-github.com/faustbrian/go-http-middleware/v2 v2.1.0/go.mod h1:goKGI1nadKdGJafrwlIiAGFqEmawl3TZZzfIZLAGHKA=
+github.com/faustbrian/go-http-middleware/v2 v2.1.1 h1:MZJSN7WNNBaF6DUuCFhWlHzUULWDMf1v2PopF2ivr1E=
+github.com/faustbrian/go-http-middleware/v2 v2.1.1/go.mod h1:MLZRn/fUvda/joKvA9S1z7t/WUBbVHhQ+s0GvU1NzMs=
 github.com/faustbrian/go-identifier/v2 v2.1.0 h1:+xwH2LH8WorpHeSviolBca83I/nAT7HqSunHqPacVB4=
 github.com/faustbrian/go-identifier/v2 v2.1.0/go.mod h1:Js70Ed9P2OFoP6fWMgJvzPb29O+sauJo687HIMK/ApU=
 github.com/faustbrian/go-json-schema v1.0.0 h1:clgfSg5qL5wvrbZz6klFUQlH+dc9E0l2RFCWyAw8Qrk=
