@@ -5,10 +5,10 @@ go 1.27.0
 require (
 	github.com/felixge/httpsnoop v1.1.0
 	go.uber.org/goleak v1.3.0
-	golang.org/x/net v0.63.0
+	golang.org/x/net v0.65.0
 )
 
 require (
 	github.com/stretchr/testify v1.12.1 // indirect
-	golang.org/x/text v0.44.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
 )
