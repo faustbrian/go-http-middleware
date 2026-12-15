@@ -136,11 +136,16 @@
         "TestSimpleOriginResponseAndVary",
         "TestPreflightShortCircuitsWithValidatedMethodAndHeaders",
         "TestPreflightTruthTable",
-        "TestCanonicalOriginLengthAndDefaultPortBounds"
+        "TestCanonicalOriginLengthAndDefaultPortBounds",
+        "TestIPLiteralOriginsUseBrowserSerialization",
+        "TestUnserializableIPLiteralOriginsAreRejected",
+        "TestLeadingZeroIPv4LabelsAreOctalOnlyForReceivedOrigins",
+        "TestIPv4NumberAndIPv6SerializationEdges"
       ],
       "fixtures": [],
       "fuzz": [
-        "FuzzOriginAndPreflight"
+        "FuzzOriginAndPreflight",
+        "FuzzCanonicalOriginIsIdempotent"
       ],
       "differential_evidence": [],
       "differential_classification": "not assessed",

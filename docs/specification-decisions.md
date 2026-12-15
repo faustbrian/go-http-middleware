@@ -367,11 +367,16 @@ The authoritative typed record is preserved verbatim for human and machine revie
     "TestSimpleOriginResponseAndVary",
     "TestPreflightShortCircuitsWithValidatedMethodAndHeaders",
     "TestPreflightTruthTable",
-    "TestCanonicalOriginLengthAndDefaultPortBounds"
+    "TestCanonicalOriginLengthAndDefaultPortBounds",
+    "TestIPLiteralOriginsUseBrowserSerialization",
+    "TestUnserializableIPLiteralOriginsAreRejected",
+    "TestLeadingZeroIPv4LabelsAreOctalOnlyForReceivedOrigins",
+    "TestIPv4NumberAndIPv6SerializationEdges"
   ],
   "fixture_evidence": [],
   "fuzz_evidence": [
-    "FuzzOriginAndPreflight"
+    "FuzzOriginAndPreflight",
+    "FuzzCanonicalOriginIsIdempotent"
   ],
   "interoperability_evidence": [],
   "public_apis": [
