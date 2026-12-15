@@ -13,7 +13,9 @@ running. An outer observation layer sees inner short circuits.
 | trusted proxy | derives effective peer data | none | before client policy |
 | request ID | validates or creates ID | returns ID header | before observation |
 | observation | starts bounded event | records all inner outcomes | after proxy and ID |
+| trusted host | rejects malformed `Host` with 400, unlisted with 421 | none | before CSRF and any Host use |
 | CORS | validates origin/preflight | applies CORS fields | outside application |
+| CSRF | rejects cross-origin unsafe methods with 403 | none | after trusted host, before state changes |
 | security headers | installs fixed policy | reasserts fields at commit | outside application |
 | admission | acquires bounded permit | releases permit | before expensive work |
 | body limit | wraps encoded body | reports unread overflow | before decoders |

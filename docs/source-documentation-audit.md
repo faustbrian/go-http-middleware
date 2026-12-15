@@ -30,6 +30,7 @@ requalified by this prose pass.
 - `compress`: `compress.go`, `compress_test.go`, `edge_test.go`, `fuzz_test.go`, `mutation_boundaries_test.go`.
 - `content`: `content.go`, `content_test.go`, `edge_test.go`, `fuzz_test.go`, `mutation_boundaries_test.go`.
 - `cors`: `cors.go`, `cors_test.go`, `edge_test.go`, `fuzz_test.go`, `mutation_boundaries_test.go`, `normalization_test.go`.
+- `csrf`: `csrf.go`, `csrf_test.go`, `fuzz_test.go`.
 - `deadline`: `deadline.go`, `deadline_test.go`, `edge_test.go`, `mutation_boundaries_test.go`, `timeout.go`.
 - `integration/siblings`: `authentication_v2_test.go`, `platform_test.go`, `siblings_test.go`.
 - `internal/httpx`: `header.go`, `header_test.go`, `mutation_boundaries_test.go`, `response.go`, `response_test.go`.
@@ -40,6 +41,7 @@ requalified by this prose pass.
 - `requestid`: `edge_test.go`, `fuzz_test.go`, `requestid.go`, `requestid_test.go`.
 - `responsepolicy`: `edge_test.go`, `responsepolicy.go`, `responsepolicy_test.go`.
 - `secureheader`: `edge_test.go`, `fuzz_test.go`, `secureheader.go`, `secureheader_test.go`.
+- `trustedhost`: `fuzz_test.go`, `trustedhost.go`, `trustedhost_test.go`.
 
 ## Contract seams and useful missing documentation
 
