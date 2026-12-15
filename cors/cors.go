@@ -9,8 +9,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net"
+	"math"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"strconv"
 	"strings"
@@ -209,7 +210,7 @@ func compile(policy Policy) (compiled, error) {
 			result.wildcard = true
 			continue
 		}
-		canonical, ok := canonicalOrigin(origin)
+		canonical, ok := canonicalConfiguredOrigin(origin)
 		if !ok {
 			return compiled{}, &ConfigError{Field: "origin"}
 		}
@@ -334,7 +335,15 @@ func singular(header http.Header, name string, maximum int) (string, bool, bool)
 	return value, true, true
 }
 
-func canonicalOrigin(raw string) (string, bool) {
+// canonicalOrigin serializes a received Origin value the way a browser would.
+func canonicalOrigin(raw string) (string, bool) { return serializeOrigin(raw, false) }
+
+// canonicalConfiguredOrigin is canonicalOrigin for policy entries, which also
+// rejects leading-zero IPv4 labels: browsers read them as octal, so an entry
+// such as 192.168.001.010 would silently allow 192.168.1.8 instead.
+func canonicalConfiguredOrigin(raw string) (string, bool) { return serializeOrigin(raw, true) }
+
+func serializeOrigin(raw string, configured bool) (string, bool) {
 	if raw == "null" {
 		return raw, true
 	}
@@ -355,18 +364,10 @@ func canonicalOrigin(raw string) (string, bool) {
 	if parsed.User != nil || parsed.Opaque != "" || parsed.RawQuery != "" || parsed.Fragment != "" || parsed.Path != "" || (parsed.Scheme != "http" && parsed.Scheme != "https") {
 		return "", false
 	}
-	hostname := parsed.Hostname()
-	if hostname == "" {
+	host, ok := canonicalHost(parsed.Host, parsed.Hostname(), configured)
+	if !ok {
 		return "", false
 	}
-	ascii := hostname
-	if net.ParseIP(hostname) == nil {
-		ascii, err = idna.Lookup.ToASCII(hostname)
-		if err != nil {
-			return "", false
-		}
-	}
-	ascii = strings.ToLower(ascii)
 	port := parsed.Port()
 	if strings.HasSuffix(parsed.Host, ":") {
 		return "", false
@@ -379,14 +380,181 @@ func canonicalOrigin(raw string) (string, bool) {
 	if (parsed.Scheme == "http" && port == "80") || (parsed.Scheme == "https" && port == "443") {
 		port = ""
 	}
-	host := ascii
-	if strings.Contains(ascii, ":") {
-		host = "[" + ascii + "]"
-	}
 	if port != "" {
-		host = net.JoinHostPort(ascii, port)
+		host += ":" + port
 	}
 	return parsed.Scheme + "://" + host, true
+}
+
+// canonicalHost returns the WHATWG URL host serialization a browser places in
+// Origin: bracketed IPv6 in compressed lowercase hex without embedded IPv4,
+// IPv4 in dotted decimal after the shorthand, hexadecimal and octal forms are
+// parsed, and other hosts as lowercase IDNA ASCII. A host whose last label is
+// numeric must be a valid IPv4 address, as the URL parser requires.
+func canonicalHost(authority, hostname string, rejectOctal bool) (string, bool) {
+	if hostname == "" {
+		return "", false
+	}
+	if strings.HasPrefix(authority, "[") {
+		address, err := netip.ParseAddr(hostname)
+		if err != nil || !address.Is6() || address.Zone() != "" {
+			return "", false
+		}
+		return "[" + serializeIPv6(address.As16()) + "]", true
+	}
+	ascii, err := idna.Lookup.ToASCII(hostname)
+	if err != nil {
+		return "", false
+	}
+	ascii = strings.ToLower(ascii)
+	if !endsInNumber(ascii) {
+		return ascii, true
+	}
+	if rejectOctal && hasOctalLabel(ascii) {
+		return "", false
+	}
+	return parseIPv4(ascii)
+}
+
+// hasOctalLabel reports whether an IPv4 host has a label with a leading zero
+// that the URL parser would read as octal.
+func hasOctalLabel(host string) bool {
+	for _, label := range ipv4Labels(host) {
+		if len(label) > 1 && label[0] == '0' && label[1] != 'x' {
+			return true
+		}
+	}
+	return false
+}
+
+// ipv4Labels splits a host on dots, dropping one trailing empty label.
+func ipv4Labels(host string) []string {
+	labels := strings.Split(host, ".")
+	if len(labels) > 1 && labels[len(labels)-1] == "" {
+		labels = labels[:len(labels)-1]
+	}
+	return labels
+}
+
+func endsInNumber(host string) bool {
+	labels := ipv4Labels(host)
+	last := labels[len(labels)-1]
+	if last == "" {
+		return false
+	}
+	if strings.Trim(last, "0123456789") == "" {
+		return true
+	}
+	_, ok := parseIPv4Number(last)
+	return ok
+}
+
+func parseIPv4(host string) (string, bool) {
+	labels := ipv4Labels(host)
+	if len(labels) > 4 {
+		return "", false
+	}
+	numbers := make([]uint64, len(labels))
+	for index, label := range labels {
+		number, ok := parseIPv4Number(label)
+		if !ok {
+			return "", false
+		}
+		numbers[index] = number
+	}
+	last := len(numbers) - 1
+	for _, number := range numbers[:last] {
+		if number > 255 {
+			return "", false
+		}
+	}
+	if numbers[last] >= 1<<(8*(5-len(numbers))) {
+		return "", false
+	}
+	address := numbers[last]
+	for index, number := range numbers[:last] {
+		address += number << (8 * (3 - index))
+	}
+	octets := make([]string, 4)
+	for index := range octets {
+		octets[index] = strconv.FormatUint(address>>(8*(3-index))&0xff, 10)
+	}
+	return strings.Join(octets, "."), true
+}
+
+func parseIPv4Number(label string) (uint64, bool) {
+	if label == "" {
+		return 0, false
+	}
+	base := 10
+	switch {
+	case strings.HasPrefix(label, "0x") || strings.HasPrefix(label, "0X"):
+		label, base = label[2:], 16
+	case len(label) > 1 && label[0] == '0':
+		label, base = label[1:], 8
+	}
+	if label == "" {
+		return 0, true
+	}
+	// Check every digit first: ParseUint reports ErrRange before it reaches a
+	// later invalid character, which would turn a domain label into a number.
+	digits := "0123456789"
+	switch base {
+	case 8:
+		digits = "01234567"
+	case 16:
+		digits = "0123456789abcdefABCDEF"
+	}
+	if strings.Trim(label, digits) != "" {
+		return 0, false
+	}
+	number, err := strconv.ParseUint(label, base, 64)
+	if errors.Is(err, strconv.ErrRange) {
+		// An in-syntax value too large for uint64 is still a number; the
+		// caller rejects it as out of range.
+		return math.MaxUint64, true
+	}
+	if err != nil {
+		return 0, false
+	}
+	return number, true
+}
+
+// serializeIPv6 compresses the first longest run of two or more zero pieces
+// and never uses embedded IPv4 notation, as the WHATWG URL serializer does.
+func serializeIPv6(address [16]byte) string {
+	var pieces [8]uint16
+	for index := range pieces {
+		pieces[index] = uint16(address[2*index])<<8 | uint16(address[2*index+1])
+	}
+	compressStart, compressLength := -1, 1
+	for start := 0; start < len(pieces); {
+		if pieces[start] != 0 {
+			start++
+			continue
+		}
+		end := start
+		for end < len(pieces) && pieces[end] == 0 {
+			end++
+		}
+		if end-start > compressLength {
+			compressStart, compressLength = start, end-start
+		}
+		start = end
+	}
+	var builder strings.Builder
+	for index := 0; index < len(pieces); index++ {
+		if index == compressStart {
+			builder.WriteString("::")
+			index += compressLength - 1
+			continue
+		}
+		if index != 0 && index != compressStart+compressLength {
+			builder.WriteByte(':')
+		}
+		builder.WriteString(strconv.FormatUint(uint64(pieces[index]), 16))
+	}
+	return builder.String()
 }
 
 func splitHeaderList(values []string, maximum, maxBytes int) []string {

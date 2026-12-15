@@ -87,6 +87,11 @@ operations:
         budget: 10000x
         timeout: 20m
       - type: go-test
+        packages: [./cors]
+        fuzz: '^FuzzCanonicalOriginIsIdempotent$'
+        budget: 10000x
+        timeout: 20m
+      - type: go-test
         packages: [./compress]
         fuzz: '^FuzzAcceptEncoding$'
         budget: 10000x

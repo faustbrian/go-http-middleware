@@ -2,6 +2,26 @@
 
 This project follows Semantic Versioning and Keep a Changelog.
 
+## Unreleased
+
+### Fixed
+
+- CORS now matches configured IP-literal origins written in a non-canonical
+  form. IPv6 hosts are re-serialized as compressed lowercase hex without
+  embedded IPv4, and IPv4 shorthand, hexadecimal and octal hosts as dotted
+  decimal, so `http://[2001:0db8:0::1]` and `http://127.1` admit the
+  `http://[2001:db8::1]` and `http://127.0.0.1` origins browsers send.
+
+### Changed
+
+- `cors.New` now returns `ErrInvalidPolicy` for configured origins that a
+  browser cannot send or would read differently: a host whose last label is
+  numeric but that is not a valid IPv4 address (`http://256.0.0.1`,
+  `http://1.2.3.4.5`, `http://example.123`), and IPv4 labels with a leading
+  zero, which browsers read as octal (`http://192.168.001.010` is
+  192.168.1.8). Upgrade note: such entries previously compiled but never
+  matched a browser origin; write them in dotted decimal or remove them.
+
 ## 2.1.1 - 2026-12-05
 
 ### Fixed
