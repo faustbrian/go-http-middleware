@@ -210,7 +210,7 @@ func compile(policy Policy) (compiled, error) {
 			result.wildcard = true
 			continue
 		}
-		canonical, ok := canonicalOrigin(origin)
+		canonical, ok := canonicalConfiguredOrigin(origin)
 		if !ok {
 			return compiled{}, &ConfigError{Field: "origin"}
 		}
@@ -335,7 +335,15 @@ func singular(header http.Header, name string, maximum int) (string, bool, bool)
 	return value, true, true
 }
 
-func canonicalOrigin(raw string) (string, bool) {
+// canonicalOrigin serializes a received Origin value the way a browser would.
+func canonicalOrigin(raw string) (string, bool) { return serializeOrigin(raw, false) }
+
+// canonicalConfiguredOrigin is canonicalOrigin for policy entries, which also
+// rejects leading-zero IPv4 labels: browsers read them as octal, so an entry
+// such as 192.168.001.010 would silently allow 192.168.1.8 instead.
+func canonicalConfiguredOrigin(raw string) (string, bool) { return serializeOrigin(raw, true) }
+
+func serializeOrigin(raw string, configured bool) (string, bool) {
 	if raw == "null" {
 		return raw, true
 	}
@@ -356,7 +364,7 @@ func canonicalOrigin(raw string) (string, bool) {
 	if parsed.User != nil || parsed.Opaque != "" || parsed.RawQuery != "" || parsed.Fragment != "" || parsed.Path != "" || (parsed.Scheme != "http" && parsed.Scheme != "https") {
 		return "", false
 	}
-	host, ok := canonicalHost(parsed.Host, parsed.Hostname())
+	host, ok := canonicalHost(parsed.Host, parsed.Hostname(), configured)
 	if !ok {
 		return "", false
 	}
@@ -383,7 +391,7 @@ func canonicalOrigin(raw string) (string, bool) {
 // IPv4 in dotted decimal after the shorthand, hexadecimal and octal forms are
 // parsed, and other hosts as lowercase IDNA ASCII. A host whose last label is
 // numeric must be a valid IPv4 address, as the URL parser requires.
-func canonicalHost(authority, hostname string) (string, bool) {
+func canonicalHost(authority, hostname string, rejectOctal bool) (string, bool) {
 	if hostname == "" {
 		return "", false
 	}
@@ -402,7 +410,21 @@ func canonicalHost(authority, hostname string) (string, bool) {
 	if !endsInNumber(ascii) {
 		return ascii, true
 	}
+	if rejectOctal && hasOctalLabel(ascii) {
+		return "", false
+	}
 	return parseIPv4(ascii)
+}
+
+// hasOctalLabel reports whether an IPv4 host has a label with a leading zero
+// that the URL parser would read as octal.
+func hasOctalLabel(host string) bool {
+	for _, label := range ipv4Labels(host) {
+		if len(label) > 1 && label[0] == '0' && label[1] != 'x' {
+			return true
+		}
+	}
+	return false
 }
 
 // ipv4Labels splits a host on dots, dropping one trailing empty label.
@@ -473,6 +495,18 @@ func parseIPv4Number(label string) (uint64, bool) {
 	}
 	if label == "" {
 		return 0, true
+	}
+	// Check every digit first: ParseUint reports ErrRange before it reaches a
+	// later invalid character, which would turn a domain label into a number.
+	digits := "0123456789"
+	switch base {
+	case 8:
+		digits = "01234567"
+	case 16:
+		digits = "0123456789abcdefABCDEF"
+	}
+	if strings.Trim(label, digits) != "" {
+		return 0, false
 	}
 	number, err := strconv.ParseUint(label, base, 64)
 	if errors.Is(err, strconv.ErrRange) {

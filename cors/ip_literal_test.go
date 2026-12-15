@@ -32,7 +32,6 @@ func TestIPLiteralOriginsUseBrowserSerialization(t *testing.T) {
 		{"IPv4 three-part shorthand", "http://10.1.2", "http://10.1.0.2"},
 		{"IPv4 single number", "http://2130706433", "http://127.0.0.1"},
 		{"IPv4 hexadecimal", "http://0x7F.0.0.1", "http://127.0.0.1"},
-		{"IPv4 octal", "http://0177.0.0.01", "http://127.0.0.1"},
 		{"IPv4 trailing dot", "http://127.0.0.1.", "http://127.0.0.1"},
 		{"IPv4 full-width digits", "http://１２７.0.0.1", "http://127.0.0.1"},
 		{"IPv4 default port", "http://127.1:80", "http://127.0.0.1"},
@@ -81,9 +80,37 @@ func TestUnserializableIPLiteralOriginsAreRejected(t *testing.T) {
 		"http://example.0x1",
 		"http://09.0.0.1",
 		"http://[fe80::1%25en0]",
+		"http://192.168.001.010",
+		"http://0177.0.0.1",
+		"http://00",
 	} {
 		if _, err := cors.New(cors.Policy{AllowedOrigins: []string{configured}}); !errors.Is(err, cors.ErrInvalidPolicy) {
 			t.Fatalf("New(%q) error = %v, want ErrInvalidPolicy", configured, err)
+		}
+	}
+}
+
+// Leading-zero IPv4 labels are octal to a browser. A configured entry in that
+// form is rejected, but a received Origin is still serialized as a browser
+// would, so it can never alias a configured dotted-decimal entry.
+func TestLeadingZeroIPv4LabelsAreOctalOnlyForReceivedOrigins(t *testing.T) {
+	t.Parallel()
+
+	middleware, err := cors.New(cors.Policy{AllowedOrigins: []string{"http://192.168.1.8"}, AllowedMethods: []string{http.MethodGet}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for origin, want := range map[string]string{
+		"http://192.168.001.010": "http://192.168.1.8",
+		"http://192.168.1.010":   "http://192.168.1.8",
+		"http://192.168.1.10":    "",
+	} {
+		req := httptest.NewRequest(http.MethodGet, "/", nil)
+		req.Header.Set("Origin", origin)
+		recorder := httptest.NewRecorder()
+		middleware(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})).ServeHTTP(recorder, req)
+		if got := recorder.Header().Get("Access-Control-Allow-Origin"); got != want {
+			t.Fatalf("origin %q: ACAO=%q, want %q", origin, got, want)
 		}
 	}
 }

@@ -36,14 +36,17 @@ allowlist before constructing an absolute URL.
 
 Configured and received origins are normalized to the WHATWG URL origin
 serialization a browser sends: lowercase scheme, lowercase IDNA ASCII host and
-no default port. IP-literal hosts may be configured in any form the URL parser
-accepts and are re-serialized: IPv6 in brackets as compressed lowercase hex
+no default port. IP-literal hosts may be configured in any form both Go's
+`url.Parse` and the WHATWG URL host parser accept, and are re-serialized: IPv6 in brackets as compressed lowercase hex
 without embedded IPv4 (`[2001:0db8:0::1]` becomes `[2001:db8::1]`,
 `[::ffff:1.2.3.4]` becomes `[::ffff:102:304]`), and IPv4 in dotted decimal
 (`127.1`, `0x7f.0.0.1` and `2130706433` all become `127.0.0.1`). A host whose
-last label is numeric must be a valid IPv4 address, and IPv6 zone identifiers
-are not accepted; `New` rejects such configured origins with `ErrInvalidPolicy`
-because no browser can send them. The
+last label is numeric must be a valid IPv4 address. Configured IPv4 labels
+with a leading zero are rejected because browsers read them as octal, while a
+received origin in that form is serialized as the browser would. Percent-encoded
+hosts, hosts that are not valid under IDNA STD3 rules (such as `a_b.example`)
+and IPv6 zone identifiers are rejected. `New` returns `ErrInvalidPolicy` for any
+such configured origin. The
 opaque `null` origin can be admitted by an exact configured entry, an approving
 dynamic callback or non-credentialed wildcard; wildcard is not a null exclusion.
 HTTP method
