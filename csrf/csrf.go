@@ -1,9 +1,10 @@
 // Package csrf rejects cross-origin state-changing browser requests by wrapping
 // net/http's CrossOriginProtection. Start with New. It follows the OWASP CSRF
 // Prevention Cheat Sheet's Fetch Metadata policy: Sec-Fetch-Site decides when
-// present, the Origin header compared with Host is the fallback, and requests
-// with neither header are treated as non-browser and allowed. It needs no
-// session or token state, and it is not authentication or CORS.
+// present, and the Origin header compared with Host is the fallback. Requests
+// with neither header pass, which is net/http's default rather than OWASP's
+// recommendation for sensitive endpoints. It needs no session or token state,
+// and it is not authentication or CORS.
 package csrf
 
 import (
@@ -41,7 +42,10 @@ type Policy struct {
 	// browser serialization lowercase http(s)://host[:port] with no default port, path or user information; at most 256.
 	TrustedOrigins []string
 	// BypassPatterns are net/http ServeMux patterns, such as "POST /webhooks/{id}", whose direct matches skip the
-	// check entirely. Bypassed endpoints must authenticate their callers some other way; at most 256.
+	// check entirely. Use them only for endpoints that accept no ambient credentials (cookies, HTTP authentication or
+	// client certificates) and authenticate callers explicitly, such as signed webhooks; a credentialed cross-origin
+	// API belongs in TrustedOrigins. A trailing slash or a method-less pattern bypasses a whole subtree or every
+	// method, so "/" or "POST /" disables protection for the whole site. At most 256.
 	BypassPatterns []string
 	// Deny handles rejected requests; nil writes a fixed 403 Forbidden. It runs synchronously and panics propagate.
 	Deny http.Handler

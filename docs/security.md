@@ -41,10 +41,13 @@ Fetch Metadata policy:
 - Without `Sec-Fetch-Site`, the mandatory fallback compares the `Origin` host
   with the request `Host`. A mismatch, including `Origin: null`, is rejected.
 - A request with neither header is treated as a non-browser request and
-  passes. This is the fail-open choice OWASP allows for absent headers. Browsers
-  have sent `Sec-Fetch-Site` on every request since 2023, so a browser-borne
-  forgery always carries at least one of the two fields. Endpoints that must
-  also block clients without these fields need their own authentication.
+  passes. This is net/http's default, not OWASP's recommendation: OWASP
+  suggests blocking requests without Fetch Metadata on sensitive endpoints.
+  Current browsers send `Sec-Fetch-Site` to potentially trustworthy URLs
+  (HTTPS and localhost), and send `Origin` on every cross-origin unsafe
+  request, so a browser-borne forgery against such a URL carries at least one
+  of the two fields. Endpoints that must also block clients without either
+  field need their own authentication.
 - Because the fallback trusts `Host`, run `trustedhost` first. Behind a proxy
   that rewrites `Host`, list the public origin in `TrustedOrigins`, which OWASP
   prefers to deriving the target origin from request data.
@@ -52,20 +55,29 @@ Fetch Metadata policy:
   application over HTTPS with HSTS, as OWASP requires.
 - `TrustedOrigins` must already be in the serialization browsers send, because
   the comparison is byte for byte; any other spelling is a constructor error.
-- `BypassPatterns` are for intentional cross-origin endpoints such as webhooks
-  and CORS APIs. Each must authenticate its callers by other means. Only direct
-  `ServeMux` pattern matches bypass; cleaned or redirected paths do not.
+- `BypassPatterns` are only for endpoints that accept no ambient credentials
+  (cookies, HTTP authentication or client certificates) and authenticate each
+  caller explicitly, such as signed webhooks. A cross-origin API that browsers
+  call with credentials must list its callers in `TrustedOrigins` instead.
+  Only direct `ServeMux` pattern matches bypass; cleaned or redirected paths
+  do not. A pattern ending in `/` bypasses its whole subtree and a pattern
+  without a method bypasses every method, so `/` or `POST /` turns protection
+  off for the whole site.
 
-This layer does not replace `SameSite` cookies, which remain useful defense in
-depth, and does not address login CSRF before a session exists.
+`SameSite` cookies remain useful defense in depth beside this layer.
 
 ## Trusted hosts
 
-`trustedhost.New` rejects a missing or unlisted `Host` with `421 Misdirected
-Request` before any inner layer runs. List every public host name, with a port
-only when one must be pinned; `*.example.com` admits subdomains but not
-`example.com` itself. It reads only `Host` and never forwarding headers, so
-place it where `Host` is the value your application trusts.
+`trustedhost.New` answers a missing or malformed `Host` with `400 Bad Request`
+and a well-formed but unlisted one with `421 Misdirected Request`, before any
+inner layer runs. Every label must be letters, digits and hyphens, so nothing
+unchecked can precede a wildcard suffix. List every public host name, with a
+port only when one must be pinned; `*.example.com` admits subdomains but not
+`example.com` itself.
+
+It checks `r.Host` only. A host derived from forwarding headers, such as
+`X-Forwarded-Host` read through `proxy.FromContext`, is not checked and must be
+validated against its own allowlist before it is used.
 
 ## HSTS and headers
 

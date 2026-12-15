@@ -1,8 +1,9 @@
 // Package trustedhost rejects requests whose Host is not on an explicit
 // allowlist. Start with New. It protects code that trusts Host, such as
 // absolute URL construction, password-reset links, cache keys and the csrf
-// package's Origin fallback, from attacker-chosen Host headers. It reads only
-// the request target host and does not consult forwarding headers.
+// package's Origin fallback, from attacker-chosen Host headers. It checks only
+// r.Host. Hosts derived from forwarding headers, such as X-Forwarded-Host read
+// through proxy.FromContext, are not checked and must be validated separately.
 package trustedhost
 
 import (
@@ -52,11 +53,16 @@ const (
 	maximumEntries = 256
 	// maximumHostLength is the DNS name limit (RFC 1035 section 2.3.4).
 	maximumHostLength = 253
+	// maximumLabelLength is the DNS label limit (RFC 1035 section 2.3.4).
+	maximumLabelLength = 63
 )
 
-// New validates the allowlist and returns middleware that answers a request
-// whose Host is missing or unlisted with a fixed 421 Misdirected Request
-// (RFC 9110 section 15.5.20) without calling the next handler.
+// New validates the allowlist and returns middleware that, without calling the
+// next handler, answers a missing or syntactically invalid Host with a fixed
+// 400 Bad Request and a well-formed but unlisted Host with a fixed 421
+// Misdirected Request (RFC 9110 section 15.5.20). A valid Host is a bracketed
+// IPv6 address or dot-separated letter-digit-hyphen labels of 1 to 63 bytes,
+// 253 bytes in all, with an optional trailing dot and an optional port.
 func New(policy Policy) (func(http.Handler) http.Handler, error) {
 	if len(policy.Hosts) == 0 || len(policy.Hosts) > maximumEntries {
 		return nil, &ConfigError{Field: "hosts"}
@@ -71,7 +77,12 @@ func New(policy Policy) (func(http.Handler) http.Handler, error) {
 	}
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if !allowed(entries, r.Host) {
+			host, port, ok := splitHostPort(r.Host)
+			if !ok || !validName(host) {
+				httpx.SafeError(w, http.StatusBadRequest, "invalid host\n")
+				return
+			}
+			if !allowed(entries, strings.ToLower(host), port) {
 				httpx.SafeError(w, http.StatusMisdirectedRequest, "unrecognized host\n")
 				return
 			}
@@ -92,7 +103,7 @@ func parseEntry(raw string) (entry, bool) {
 	if !strings.HasPrefix(host, "[") {
 		if _, err := netip.ParseAddr(host); err != nil || wildcard {
 			ascii, err := idna.Lookup.ToASCII(host)
-			if err != nil || ascii == "" || len(ascii) > maximumHostLength || strings.Contains(ascii, "*") {
+			if err != nil || !validName(ascii) || strings.HasSuffix(ascii, ".") {
 				return entry{}, false
 			}
 			host = strings.ToLower(ascii)
@@ -144,12 +155,34 @@ func splitHostPort(value string) (string, string, bool) {
 	return host, port, true
 }
 
-func allowed(entries []entry, requestHost string) bool {
-	host, port, ok := splitHostPort(requestHost)
-	if !ok {
+// validName reports whether host is a canonical bracketed IPv6 address or a
+// DNS name of letter-digit-hyphen labels (RFC 1123 section 2.1), allowing one
+// trailing dot. Every label, including those a wildcard entry would match, is
+// checked, so no unchecked bytes can sit in front of a wildcard suffix.
+func validName(host string) bool {
+	if strings.HasPrefix(host, "[") {
+		return true // splitHostPort already parsed and re-serialized it.
+	}
+	host = strings.TrimSuffix(host, ".")
+	if host == "" || len(host) > maximumHostLength {
 		return false
 	}
-	host = strings.ToLower(host)
+	for _, label := range strings.Split(host, ".") {
+		if label == "" || len(label) > maximumLabelLength {
+			return false
+		}
+		for index := range len(label) {
+			char := label[index]
+			letter := 'a' <= char && char <= 'z' || 'A' <= char && char <= 'Z'
+			if !letter && (char < '0' || char > '9') && char != '-' {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+func allowed(entries []entry, host, port string) bool {
 	for _, candidate := range entries {
 		if candidate.port != "" && candidate.port != port {
 			continue

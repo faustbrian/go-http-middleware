@@ -504,9 +504,10 @@ package csrf // import "github.com/faustbrian/go-http-middleware/v2/csrf"
 Package csrf rejects cross-origin state-changing browser requests by wrapping
 net/http's CrossOriginProtection. Start with New. It follows the OWASP CSRF
 Prevention Cheat Sheet's Fetch Metadata policy: Sec-Fetch-Site decides when
-present, the Origin header compared with Host is the fallback, and requests with
-neither header are treated as non-browser and allowed. It needs no session or
-token state, and it is not authentication or CORS.
+present, and the Origin header compared with Host is the fallback. Requests
+with neither header pass, which is net/http's default rather than OWASP's
+recommendation for sensitive endpoints. It needs no session or token state,
+and it is not authentication or CORS.
 
 VARIABLES
 
@@ -546,7 +547,10 @@ type Policy struct {
 	// browser serialization lowercase http(s)://host[:port] with no default port, path or user information; at most 256.
 	TrustedOrigins []string
 	// BypassPatterns are net/http ServeMux patterns, such as "POST /webhooks/{id}", whose direct matches skip the
-	// check entirely. Bypassed endpoints must authenticate their callers some other way; at most 256.
+	// check entirely. Use them only for endpoints that accept no ambient credentials (cookies, HTTP authentication or
+	// client certificates) and authenticate callers explicitly, such as signed webhooks; a credentialed cross-origin
+	// API belongs in TrustedOrigins. A trailing slash or a method-less pattern bypasses a whole subtree or every
+	// method, so "/" or "POST /" disables protection for the whole site. At most 256.
 	BypassPatterns []string
 	// Deny handles rejected requests; nil writes a fixed 403 Forbidden. It runs synchronously and panics propagate.
 	Deny http.Handler
@@ -1214,9 +1218,10 @@ package trustedhost // import "github.com/faustbrian/go-http-middleware/v2/trust
 
 Package trustedhost rejects requests whose Host is not on an explicit allowlist.
 Start with New. It protects code that trusts Host, such as absolute URL
-construction, password-reset links, cache keys and the csrf package's Origin
-fallback, from attacker-chosen Host headers. It reads only the request target
-host and does not consult forwarding headers.
+construction, password-reset links, cache keys and the csrf package's
+Origin fallback, from attacker-chosen Host headers. It checks only r.Host.
+Hosts derived from forwarding headers, such as X-Forwarded-Host read through
+proxy.FromContext, are not checked and must be validated separately.
 
 VARIABLES
 
@@ -1227,9 +1232,12 @@ var ErrInvalidPolicy = errors.New("trustedhost: invalid policy")
 FUNCTIONS
 
 func New(policy Policy) (func(http.Handler) http.Handler, error)
-    New validates the allowlist and returns middleware that answers a request
-    whose Host is missing or unlisted with a fixed 421 Misdirected Request (RFC
-    9110 section 15.5.20) without calling the next handler.
+    New validates the allowlist and returns middleware that, without calling
+    the next handler, answers a missing or syntactically invalid Host with a
+    fixed 400 Bad Request and a well-formed but unlisted Host with a fixed 421
+    Misdirected Request (RFC 9110 section 15.5.20). A valid Host is a bracketed
+    IPv6 address or dot-separated letter-digit-hyphen labels of 1 to 63 bytes,
+    253 bytes in all, with an optional trailing dot and an optional port.
 
 
 TYPES

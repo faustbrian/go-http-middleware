@@ -19,41 +19,54 @@ func TestUnlistedHostsAreRejected(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	const (
+		pass      = http.StatusAccepted
+		unlisted  = http.StatusMisdirectedRequest
+		malformed = http.StatusBadRequest
+	)
 	for _, tc := range []struct {
 		host string
-		pass bool
+		want int
 	}{
-		{"app.example", true},
-		{"APP.Example", true},
-		{"app.example:8080", true},
-		{"admin.example:8443", true},
-		{"admin.example:08443", true},
-		{"a.tenants.example", true},
-		{"a.b.tenants.example:9000", true},
-		{"127.0.0.1", true},
-		{"127.0.0.1:3000", true},
-		{"[2001:db8::1]:8080", true},
-		{"[2001:0db8:0::1]:8080", true},
-		{"xn--bcher-kva.example", true},
-		{"", false},
-		{"evil.example", false},
-		{"app.example.evil.example", false},
-		{"evilapp.example", false},
-		{"app.example.", false},
-		{"admin.example", false},
-		{"admin.example:443", false},
-		{"tenants.example", false},
-		{".tenants.example", false},
-		{"atenants.example", false},
-		{"127.0.0.2", false},
-		{"[2001:db8::1]", false},
-		{"[2001:db8::1]:8081", false},
-		{"[2001:db8::1", false},
-		{"[127.0.0.1]", false},
-		{"app.example:", false},
-		{"app.example:0", false},
-		{"app.example:99999", false},
-		{"app.example:http", false},
+		{"app.example", pass},
+		{"APP.Example", pass},
+		{"app.example:8080", pass},
+		{"admin.example:8443", pass},
+		{"admin.example:08443", pass},
+		{"a.tenants.example", pass},
+		{"a.b.tenants.example:9000", pass},
+		{"x-1.tenants.example", pass},
+		{"127.0.0.1", pass},
+		{"127.0.0.1:3000", pass},
+		{"[2001:db8::1]:8080", pass},
+		{"[2001:0db8:0::1]:8080", pass},
+		{"xn--bcher-kva.example", pass},
+		{"evil.example", unlisted},
+		{"app.example.evil.example", unlisted},
+		{"evilapp.example", unlisted},
+		{"app.example.", unlisted},
+		{"admin.example", unlisted},
+		{"admin.example:443", unlisted},
+		{"tenants.example", unlisted},
+		{"atenants.example", unlisted},
+		{"127.0.0.2", unlisted},
+		{"[2001:db8::1]", unlisted},
+		{"[2001:db8::1]:8081", unlisted},
+		{"", malformed},
+		{".tenants.example", malformed},
+		{"..tenants.example", malformed},
+		{"*.tenants.example", malformed},
+		{"x'(=).tenants.example", malformed},
+		{"a_b.tenants.example", malformed},
+		{strings.Repeat("a", 64) + ".tenants.example", malformed},
+		{strings.Repeat("a.", 120) + "tenants.example", malformed},
+		{"app..example", malformed},
+		{"[2001:db8::1", malformed},
+		{"[127.0.0.1]", malformed},
+		{"app.example:", malformed},
+		{"app.example:0", malformed},
+		{"app.example:99999", malformed},
+		{"app.example:http", malformed},
 	} {
 		called := false
 		req := httptest.NewRequest(http.MethodGet, "/", nil)
@@ -63,14 +76,11 @@ func TestUnlistedHostsAreRejected(t *testing.T) {
 			called = true
 			w.WriteHeader(http.StatusAccepted)
 		})).ServeHTTP(recorder, req)
-		wantStatus := http.StatusMisdirectedRequest
-		if tc.pass {
-			wantStatus = http.StatusAccepted
+		if called != (tc.want == pass) || recorder.Code != tc.want {
+			t.Fatalf("Host %q: status=%d called=%v; want status=%d", tc.host, recorder.Code, called, tc.want)
 		}
-		if called != tc.pass || recorder.Code != wantStatus {
-			t.Fatalf("Host %q: status=%d called=%v; want status=%d", tc.host, recorder.Code, called, wantStatus)
-		}
-		if !tc.pass && (recorder.Body.String() != "unrecognized host\n" || recorder.Header().Get("Cache-Control") != "no-store") {
+		wantBody := map[int]string{unlisted: "unrecognized host\n", malformed: "invalid host\n"}[tc.want]
+		if tc.want != pass && (recorder.Body.String() != wantBody || recorder.Header().Get("Cache-Control") != "no-store") {
 			t.Fatalf("Host %q: body=%q headers=%v", tc.host, recorder.Body.String(), recorder.Header())
 		}
 	}
@@ -113,7 +123,7 @@ func TestInvalidPolicyIsRejected(t *testing.T) {
 	}
 	for _, hosts := range [][]string{
 		nil, tooMany, {""}, {"*."}, {"*.com"}, {"*.[::1]"}, {"*.*.example"}, {"app.*.example"}, {"::1"}, {"[::1"},
-		{"[::1]x"}, {"[::1]:"}, {"[127.0.0.1]"}, {"[fe80::1%en0]"}, {"app.example:"}, {":8080"}, {"app.example:0"},
+		{"[::1]x"}, {"[::1]:"}, {"a_b.example"}, {"app.example."}, {"*.a..example"}, {strings.Repeat("a", 64) + ".example"}, {"[127.0.0.1]"}, {"[fe80::1%en0]"}, {"app.example:"}, {":8080"}, {"app.example:0"},
 		{"app.example:65536"}, {"app.example:http"}, {"app\u200d.example"}, {strings.Repeat("a", 300) + ".example"},
 	} {
 		middleware, err := trustedhost.New(trustedhost.Policy{Hosts: hosts})

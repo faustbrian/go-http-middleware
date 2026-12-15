@@ -10,8 +10,9 @@ This project follows Semantic Versioning and Keep a Changelog.
   `http.CrossOriginProtection`, with validated trusted origins and bypass
   patterns, following the OWASP Fetch Metadata guidance. It needs no tokens
   or session state.
-- `trustedhost` rejects requests whose `Host` is missing or not on an
-  explicit allowlist with `421 Misdirected Request`.
+- `trustedhost` rejects requests whose `Host` is missing or malformed with
+  `400 Bad Request`, and a well-formed `Host` not on an explicit allowlist
+  with `421 Misdirected Request`. It checks `r.Host` only.
 
 ## 2.1.1 - 2026-12-05
 

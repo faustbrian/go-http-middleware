@@ -69,6 +69,7 @@ func TestCrossOriginUnsafeRequestsAreRejected(t *testing.T) {
 		{http.MethodHead, "/account", "cross-site", "https://evil.example", true},
 		{http.MethodOptions, "/account", "cross-site", "https://evil.example", true},
 		{http.MethodPost, "/account", "cross-site", "https://partner.example", true},
+		{http.MethodPost, "/account", "", "https://partner.example", true},
 		{http.MethodPost, "/account", "cross-site", "http://[2001:db8::1]:8080", true},
 		{http.MethodPost, "/account", "cross-site", "https://partner.example:443", false},
 		{http.MethodPost, "/account", "cross-site", "https://PARTNER.example", false},
@@ -158,5 +159,25 @@ func TestInvalidPolicyIsRejected(t *testing.T) {
 		if _, err := csrf.New(csrf.Policy{TrustedOrigins: []string{origin}}); err != nil {
 			t.Fatalf("canonical origin %q rejected: %v", origin, err)
 		}
+	}
+}
+
+func TestSubtreeAndMethodlessBypassPatterns(t *testing.T) {
+	t.Parallel()
+
+	middleware, err := csrf.New(csrf.Policy{BypassPatterns: []string{"/public/", "/hooks/{id}"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []request{
+		{http.MethodPost, "/public/", "cross-site", "https://evil.example", true},
+		{http.MethodDelete, "/public/a/b/c", "cross-site", "https://evil.example", true},
+		{http.MethodPost, "/public", "cross-site", "https://evil.example", false},
+		{http.MethodPut, "/hooks/1", "cross-site", "https://evil.example", true},
+		{http.MethodPatch, "/hooks/1", "cross-site", "https://evil.example", true},
+		{http.MethodPost, "/hooks/1/x", "cross-site", "https://evil.example", false},
+		{http.MethodPost, "/account", "cross-site", "https://evil.example", false},
+	} {
+		serve(t, middleware, tc)
 	}
 }
