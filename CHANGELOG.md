@@ -2,6 +2,17 @@
 
 This project follows Semantic Versioning and Keep a Changelog.
 
+## Unreleased
+
+### Added
+
+- `csrf` rejects cross-origin state-changing browser requests by wrapping
+  `http.CrossOriginProtection`, with validated trusted origins and bypass
+  patterns, following the OWASP Fetch Metadata guidance. It needs no tokens
+  or session state.
+- `trustedhost` rejects requests whose `Host` is missing or not on an
+  explicit allowlist with `421 Misdirected Request`.
+
 ## 2.1.1 - 2026-12-05
 
 ### Fixed

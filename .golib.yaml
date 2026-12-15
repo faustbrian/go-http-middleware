@@ -25,6 +25,7 @@ api:
         - ./compress
         - ./content
         - ./cors
+        - ./csrf
         - ./deadline
         - ./internal/httpx
         - ./middlewaretest
@@ -34,6 +35,7 @@ api:
         - ./requestid
         - ./responsepolicy
         - ./secureheader
+        - ./trustedhost
 operations:
   - module: .
     gate: local-test
@@ -84,6 +86,16 @@ operations:
       - type: go-test
         packages: [./cors]
         fuzz: '^FuzzOriginAndPreflight$'
+        budget: 10000x
+        timeout: 20m
+      - type: go-test
+        packages: [./csrf]
+        fuzz: '^FuzzUnsafeCrossSiteRequest$'
+        budget: 10000x
+        timeout: 20m
+      - type: go-test
+        packages: [./trustedhost]
+        fuzz: '^FuzzHostAllowlist$'
         budget: 10000x
         timeout: 20m
       - type: go-test

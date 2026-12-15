@@ -499,6 +499,60 @@ type Policy struct {
 }
     Policy is normalized and copied during construction.
 
+package csrf // import "github.com/faustbrian/go-http-middleware/v2/csrf"
+
+Package csrf rejects cross-origin state-changing browser requests by wrapping
+net/http's CrossOriginProtection. Start with New. It follows the OWASP CSRF
+Prevention Cheat Sheet's Fetch Metadata policy: Sec-Fetch-Site decides when
+present, the Origin header compared with Host is the fallback, and requests with
+neither header are treated as non-browser and allowed. It needs no session or
+token state, and it is not authentication or CORS.
+
+VARIABLES
+
+var ErrInvalidPolicy = errors.New("csrf: invalid policy")
+    ErrInvalidPolicy identifies invalid CSRF policy configuration.
+
+
+FUNCTIONS
+
+func New(policy Policy) (func(http.Handler) http.Handler, error)
+    New validates the policy and returns middleware that rejects unsafe-method
+    requests (anything except GET, HEAD and OPTIONS) that a browser marks as
+    cross-origin. Sec-Fetch-Site same-origin or none is allowed, and same-site
+    or cross-site is rejected. Without Sec-Fetch-Site, an Origin whose host
+    differs from the request Host is rejected; run trustedhost before this
+    middleware so that Host comparison only ever sees an expected host. Safe
+    methods always pass and must not change state. No request body is read.
+
+
+TYPES
+
+type ConfigError struct {
+	// Field names the invalid policy field without echoing its configured value.
+	Field string
+}
+    ConfigError reports an invalid CSRF policy field.
+
+func (e *ConfigError) Error() string
+    Error formats the policy-field diagnostic; constructors use fixed field
+    labels.
+
+func (e *ConfigError) Unwrap() error
+    Unwrap exposes ErrInvalidPolicy for errors.Is.
+
+type Policy struct {
+	// TrustedOrigins admits unsafe requests whose Origin header equals one entry exactly. Each entry must be the
+	// browser serialization lowercase http(s)://host[:port] with no default port, path or user information; at most 256.
+	TrustedOrigins []string
+	// BypassPatterns are net/http ServeMux patterns, such as "POST /webhooks/{id}", whose direct matches skip the
+	// check entirely. Bypassed endpoints must authenticate their callers some other way; at most 256.
+	BypassPatterns []string
+	// Deny handles rejected requests; nil writes a fixed 403 Forbidden. It runs synchronously and panics propagate.
+	Deny http.Handler
+}
+    Policy is copied during construction; Deny is borrowed.
+
 package deadline // import "github.com/faustbrian/go-http-middleware/v2/deadline"
 
 Package deadline offers synchronous context deadlines with New and bounded
@@ -1155,3 +1209,48 @@ type Policy struct {
 
 func APIDefaults() Policy
     APIDefaults returns conservative headers that do not assume HTML rendering.
+
+package trustedhost // import "github.com/faustbrian/go-http-middleware/v2/trustedhost"
+
+Package trustedhost rejects requests whose Host is not on an explicit allowlist.
+Start with New. It protects code that trusts Host, such as absolute URL
+construction, password-reset links, cache keys and the csrf package's Origin
+fallback, from attacker-chosen Host headers. It reads only the request target
+host and does not consult forwarding headers.
+
+VARIABLES
+
+var ErrInvalidPolicy = errors.New("trustedhost: invalid policy")
+    ErrInvalidPolicy identifies invalid trusted-host policy configuration.
+
+
+FUNCTIONS
+
+func New(policy Policy) (func(http.Handler) http.Handler, error)
+    New validates the allowlist and returns middleware that answers a request
+    whose Host is missing or unlisted with a fixed 421 Misdirected Request (RFC
+    9110 section 15.5.20) without calling the next handler.
+
+
+TYPES
+
+type ConfigError struct {
+	// Field names the invalid policy field without echoing its configured value.
+	Field string
+}
+    ConfigError reports an invalid trusted-host policy field.
+
+func (e *ConfigError) Error() string
+    Error formats the policy-field diagnostic; constructors use fixed field
+    labels.
+
+func (e *ConfigError) Unwrap() error
+    Unwrap exposes ErrInvalidPolicy for errors.Is.
+
+type Policy struct {
+	// Hosts lists accepted hosts: a domain name, an IPv4 address or a bracketed IPv6 address, optionally with a
+	// port, or "*.domain" for every subdomain of domain but not domain itself. An entry without a port accepts any
+	// port. Domains are compared case-insensitively after IDNA conversion. At least one and at most 256 entries.
+	Hosts []string
+}
+    Policy is copied during construction.

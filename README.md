@@ -85,7 +85,9 @@ authorization, rate limiting, idempotency, routing, or server lifecycle.
 | `bodylimit` | encoded request byte limit | no payload decoding |
 | `deadline` | context and buffered handler timeouts | no arbitrary-code interruption |
 | `proxy` | effective peer/host/scheme/prefix | explicit trusted networks only |
+| `trustedhost` | `Host` allowlist | no forwarding headers consulted |
 | `cors` | server CORS responses and preflights | not authentication or CSRF |
+| `csrf` | cross-origin unsafe-method rejection | safe methods must not change state |
 | `secureheader` | explicit response headers | HSTS requires acknowledgement |
 | `compress` | bounded gzip negotiation | buffered mode is not streaming |
 | `observe` | bounded completion events | no raw path, query, body, or headers |
@@ -97,8 +99,8 @@ authorization, rate limiting, idempotency, routing, or server lifecycle.
 
 ## Recommended API order
 
-`recovery -> trusted proxy -> request ID -> observe -> CORS -> security
-headers -> admission -> deadline/body limit -> owning-package policies ->
+`recovery -> trusted proxy -> request ID -> observe -> trusted host -> CORS ->
+CSRF -> security headers -> admission -> deadline/body limit -> owning-package policies ->
 compression -> application`
 
 Order is application-specific. Compression must remain outside handlers whose
