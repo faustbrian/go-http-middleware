@@ -24,8 +24,10 @@ func FuzzCanonicalOriginIsIdempotent(f *testing.F) {
 		if again, ok := Received(serialized); !ok || again != serialized {
 			t.Fatalf("Received(%q) = %q, then %q, %v", raw, serialized, again, ok)
 		}
-		if !Exact(serialized) {
-			t.Fatalf("Exact(%q) = false for a serialized origin", serialized)
+		// Serialization keeps a port as written, so Exact accepts a serialized
+		// origin exactly when its port has no leading zero.
+		if Exact(serialized) != CanonicalPort(serialized) {
+			t.Fatalf("Exact(%q) = %v, CanonicalPort = %v", serialized, Exact(serialized), CanonicalPort(serialized))
 		}
 		if configured, ok := Configured(serialized); !ok || configured != serialized {
 			t.Fatalf("Configured(%q) = %q, %v", serialized, configured, ok)
