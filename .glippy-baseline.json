@@ -898,6 +898,13 @@
       "count": 2
     },
     {
+      "rule_id": "lifecycle/no-process-control",
+      "path": "deadline/timeout.go",
+      "message_key": "noprocesscontrol",
+      "source_fingerprint": "a1e89b43c3a207a0641de3a46d54a46500535e1954915f2dc257d8b3ccd14f25",
+      "count": 1
+    },
+    {
       "rule_id": "call-without-context",
       "path": "example_test.go",
       "message_key": "call-without-context",
@@ -1007,6 +1014,13 @@
       "path": "integration_profiles_test.go",
       "message_key": "nil-dereference",
       "source_fingerprint": "daf9d6efad2335ec8dbc69fec79a58f34b6f762cfb47745ca29d3fcfba0288db",
+      "count": 1
+    },
+    {
+      "rule_id": "lifecycle/no-process-control",
+      "path": "internal/httpx/response.go",
+      "message_key": "noprocesscontrol",
+      "source_fingerprint": "3067f26f710ed7056debe5ccecad2c8a7096d5ac80b19ae5adf546d794431754",
       "count": 1
     },
     {
@@ -1147,6 +1161,13 @@
       "path": "observe/edge_test.go",
       "message_key": "call-without-context",
       "source_fingerprint": "f4adba0729e1750071f99ae33af9b65b241c105615baaba2db8ad418d216ee82",
+      "count": 1
+    },
+    {
+      "rule_id": "lifecycle/no-process-control",
+      "path": "observe/observe.go",
+      "message_key": "noprocesscontrol",
+      "source_fingerprint": "079de9bb21fae434257a19cc7e67bd9a1eb1ffbac3af4543bdc39cd63bba0d7b",
       "count": 1
     },
     {
@@ -1294,6 +1315,13 @@
       "path": "recovery/edge_test.go",
       "message_key": "call-without-context",
       "source_fingerprint": "ba381ce1c3c7291ced38d28439839ac1f5a050a63d97ef57a0afd7edd669c44c",
+      "count": 1
+    },
+    {
+      "rule_id": "lifecycle/no-process-control",
+      "path": "recovery/recovery.go",
+      "message_key": "noprocesscontrol",
+      "source_fingerprint": "079de9bb21fae434257a19cc7e67bd9a1eb1ffbac3af4543bdc39cd63bba0d7b",
       "count": 1
     },
     {
