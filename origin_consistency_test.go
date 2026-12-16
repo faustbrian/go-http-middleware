@@ -73,7 +73,7 @@ func TestCORSAndCSRFClassifyOriginsIdentically(t *testing.T) {
 				if corsErr != nil || !errors.Is(csrfErr, csrf.ErrInvalidPolicy) {
 					t.Fatalf("configured %q: cors error %v, csrf error %v; want only csrf invalid", tc.configured, corsErr, csrfErr)
 				}
-				corsRequest := httptest.NewRequest(http.MethodGet, "/", nil)
+				corsRequest := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil)
 				corsRequest.Header.Set("Origin", tc.received)
 				corsRecorder := httptest.NewRecorder()
 				corsMiddleware(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})).ServeHTTP(corsRecorder, corsRequest)
@@ -86,14 +86,14 @@ func TestCORSAndCSRFClassifyOriginsIdentically(t *testing.T) {
 				t.Fatalf("configured %q: cors error %v, csrf error %v", tc.configured, corsErr, csrfErr)
 			}
 
-			corsRequest := httptest.NewRequest(http.MethodGet, "/", nil)
+			corsRequest := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil)
 			corsRequest.Header.Set("Origin", tc.received)
 			corsRecorder := httptest.NewRecorder()
 			corsMiddleware(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})).ServeHTTP(corsRecorder, corsRequest)
 			corsAdmitted := corsRecorder.Header().Get("Access-Control-Allow-Origin") != ""
 
 			csrfAdmitted := false
-			csrfRequest := httptest.NewRequest(http.MethodPost, "/", nil)
+			csrfRequest := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/", nil)
 			csrfRequest.Host = "app.example"
 			csrfRequest.Header.Set("Sec-Fetch-Site", "cross-site")
 			csrfRequest.Header.Set("Origin", tc.received)

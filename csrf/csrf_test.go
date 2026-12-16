@@ -212,7 +212,7 @@ func TestTrustedOriginFallbackRequiresOneParsableTrustedOrigin(t *testing.T) {
 		{"trusted then untrusted", "cross-site", []string{"https://partner.example", "https://evil.example"}, false},
 	} {
 		called := false
-		req := httptest.NewRequest(http.MethodPost, "/account", nil)
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/account", nil)
 		req.Host = "app.example"
 		if tc.site != "" {
 			req.Header.Set("Sec-Fetch-Site", tc.site)
