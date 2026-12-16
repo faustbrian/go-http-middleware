@@ -56,7 +56,8 @@ Fetch Metadata policy:
 - `TrustedOrigins` entries and the received `Origin` are both reduced to the
   serialization browsers send, with the same rules `cors` uses, before they
   are compared. Case, default ports and IP-literal spelling therefore do not
-  matter. IPv4 labels with a leading zero, which browsers read as octal, are a
+  matter. IPv4 labels with a leading zero, which browsers read as octal, and
+  zero-padded ports such as `:08443`, which browsers never send, are a
   constructor error, and so are `null` and `*`: a trusted `null` would admit
   any sandboxed page.
 - `BypassPatterns` are only for endpoints that accept no ambient credentials

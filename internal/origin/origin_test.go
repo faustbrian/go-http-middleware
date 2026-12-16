@@ -36,6 +36,34 @@ func TestExactRejectsEveryNonCanonicalSpelling(t *testing.T) {
 	}
 }
 
+func TestExactAndCanonicalPortRejectZeroPaddedPorts(t *testing.T) {
+	t.Parallel()
+
+	for raw, canonical := range map[string]bool{
+		"https://partner.example":       true,
+		"https://partner.example:8443":  true,
+		"https://partner.example:08443": false,
+		"https://partner.example:0443":  false,
+		"https://partner.example:00":    false,
+		"http://[::1]:0080":             false,
+		"http://[::1]:8080":             true,
+	} {
+		if got := CanonicalPort(raw); got != canonical {
+			t.Fatalf("CanonicalPort(%q) = %v, want %v", raw, got, canonical)
+		}
+		if !canonical && Exact(raw) {
+			t.Fatalf("Exact(%q) = true for a zero-padded port", raw)
+		}
+	}
+	// Configured keeps the port as written, so cors behavior is unchanged.
+	if got, ok := Configured("https://partner.example:08443"); !ok || got != "https://partner.example:08443" {
+		t.Fatalf("Configured kept-port = %q, %v", got, ok)
+	}
+	if CanonicalPort("http://[::1") {
+		t.Fatal("CanonicalPort accepted an unparsable origin")
+	}
+}
+
 func TestConfiguredAndReceivedDifferOnlyOnOctal(t *testing.T) {
 	t.Parallel()
 

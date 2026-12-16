@@ -3,7 +3,11 @@ package csrf_test
 import (
 	"net/http"
 	"net/http/httptest"
+	"net/url"
+	"strings"
 	"testing"
+
+	"golang.org/x/net/idna"
 
 	"github.com/faustbrian/go-http-middleware/v2/csrf"
 	"github.com/faustbrian/go-http-middleware/v2/internal/origin"
@@ -34,6 +38,19 @@ func FuzzUnsafeCrossSiteRequest(f *testing.F) {
 		canonical, ok := origin.Received(value)
 		if called != (ok && canonical == "https://partner.example") {
 			t.Fatalf("%q origin %q: called=%v status=%d", method, value, called, recorder.Code)
+		}
+		// Independent of internal/origin: an admitted Origin must name the
+		// trusted scheme, host and port by net/url and IDNA alone.
+		if called {
+			parsed, err := url.Parse(value)
+			if err != nil {
+				t.Fatalf("admitted unparsable origin %q: %v", value, err)
+			}
+			host, err := idna.Lookup.ToASCII(parsed.Hostname())
+			if !strings.EqualFold(parsed.Scheme, "https") || err != nil || strings.ToLower(host) != "partner.example" ||
+				(parsed.Port() != "" && parsed.Port() != "443") {
+				t.Fatalf("admitted origin %q: scheme=%q host=%q port=%q", value, parsed.Scheme, host, parsed.Port())
+			}
 		}
 	})
 }

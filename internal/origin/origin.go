@@ -31,13 +31,31 @@ func Received(raw string) (string, bool) { return serialize(raw, false) }
 // 192.168.001.010 would silently allow 192.168.1.8 instead.
 func Configured(raw string) (string, bool) { return serialize(raw, true) }
 
-// Exact reports whether raw is already the serialization a browser sends, so
-// that Configured(raw) returns raw itself. It rejects any other spelling, such
-// as an uppercase scheme or host, a default port, IPv4 shorthand or an
-// uncompressed IPv6 literal.
+// Exact reports whether raw is already the serialization a browser sends: it
+// is a valid configured origin, Configured(raw) returns raw itself, and any
+// port has no leading zero. It rejects every other spelling, such as an
+// uppercase scheme or host, a default port, a zero-padded port, IPv4
+// shorthand or an uncompressed IPv6 literal.
 func Exact(raw string) bool {
 	canonical, ok := Configured(raw)
-	return ok && canonical == raw
+	return ok && canonical == raw && CanonicalPort(raw)
+}
+
+// CanonicalPort reports whether raw has no port, or a port written as its
+// decimal value without leading zeros, which is the only form a browser
+// sends. Configured keeps a zero-padded port as written, so an entry such as
+// https://example.com:08443 would never match the :8443 a browser sends.
+func CanonicalPort(raw string) bool {
+	parsed, err := url.Parse(raw)
+	if err != nil {
+		return false
+	}
+	port := parsed.Port()
+	if port == "" {
+		return true
+	}
+	number, err := strconv.ParseUint(port, 10, 16)
+	return err == nil && strconv.FormatUint(number, 10) == port
 }
 
 func serialize(raw string, configured bool) (string, bool) {

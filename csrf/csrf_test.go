@@ -139,6 +139,8 @@ func TestInvalidPolicyIsRejected(t *testing.T) {
 		{"numeric last label", csrf.Policy{TrustedOrigins: []string{"http://example.123"}}},
 		{"IPv6 zone", csrf.Policy{TrustedOrigins: []string{"http://[fe80::1%25en0]"}}},
 		{"octal IPv4", csrf.Policy{TrustedOrigins: []string{"http://192.168.001.010"}}},
+		{"leading zero port", csrf.Policy{TrustedOrigins: []string{"https://partner.example:08443"}}},
+		{"zero-padded default port", csrf.Policy{TrustedOrigins: []string{"https://partner.example:0443"}}},
 		{"empty pattern", csrf.Policy{BypassPatterns: []string{""}}},
 		{"malformed pattern", csrf.Policy{BypassPatterns: []string{"POST /webhooks/{"}}},
 		{"conflicting patterns", csrf.Policy{BypassPatterns: []string{"POST /hooks/{a}", "POST /hooks/{b}"}}},

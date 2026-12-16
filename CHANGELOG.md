@@ -11,10 +11,14 @@ This project follows Semantic Versioning and Keep a Changelog.
   `HTTPS://Partner.example`, `https://partner.example:443`, `http://127.1`
   or `http://[2001:0db8:0::1]`, where it returned `ErrInvalidPolicy` before,
   and matches the received `Origin` after the same normalization instead of
-  byte for byte, so `csrf` and `cors` now agree on every origin. Leading-zero
-  IPv4 labels, `null` and `*` remain invalid trusted origins. This widens what
-  `csrf.New` accepts, so it ships in a minor release. `cors` behavior is
+  byte for byte, so `csrf` and `cors` classify http and https origins the
+  same way. Leading-zero IPv4 labels and ports, `null` and `*` remain invalid
+  trusted origins, while `cors` still accepts `null` and `*`. This widens
+  what `csrf.New` accepts, so it ships in a minor release. `cors` behavior is
   unchanged.
+
+### Security
+
 - A request that `http.CrossOriginProtection` rejects now passes `csrf` as
   a trusted origin only when it carries exactly one `Origin` field that
   parses and serializes to a trusted origin. A request with several
