@@ -1,0 +1,47 @@
+{
+  "schema_version": 2,
+  "entries": [
+    {
+      "rule_id": "call-without-context",
+      "path": "authentication_v2_test.go",
+      "message_key": "call-without-context",
+      "source_fingerprint": "35f3466aa7b5a2f57403d4cfecebea3f0485534e3344f650c931f14b7cde60de",
+      "count": 1
+    },
+    {
+      "rule_id": "call-without-context",
+      "path": "authentication_v2_test.go",
+      "message_key": "call-without-context",
+      "source_fingerprint": "a8cd6ddf5cf0c7bd2027f35db57d425b0f3780b16e25f81289511ce5ce972092",
+      "count": 1
+    },
+    {
+      "rule_id": "call-without-context",
+      "path": "platform_test.go",
+      "message_key": "call-without-context",
+      "source_fingerprint": "9576de83d20020c94520c5f3862d9729a474c37a19535fe1bbf670fdbd89000e",
+      "count": 2
+    },
+    {
+      "rule_id": "call-without-context",
+      "path": "siblings_test.go",
+      "message_key": "call-without-context",
+      "source_fingerprint": "0a101b594581ba39e84d522ab0ccebbfe3a761428dcf27f80c8514162d8f375f",
+      "count": 1
+    },
+    {
+      "rule_id": "call-without-context",
+      "path": "siblings_test.go",
+      "message_key": "call-without-context",
+      "source_fingerprint": "8252d5c0aee4bcc3253e06da74bfe116c670d43f1abd40354e0e234d193da66a",
+      "count": 1
+    },
+    {
+      "rule_id": "nil-flow",
+      "path": "siblings_test.go",
+      "message_key": "nil-method-call",
+      "source_fingerprint": "e1c4847ab1657615563b2335725e55c29a1fd5cf5893e12c37b7db49b84d78d9",
+      "count": 1
+    }
+  ]
+}
