@@ -25,15 +25,16 @@ requalified by this prose pass.
 
 - `adapter`: `adapter.go`, `adapter_test.go`, `edge_test.go`.
 - `admission`: `admission.go`, `admission_test.go`, `edge_test.go`, `stress_test.go`.
-- `.`: `benchmark_test.go`, `chain.go`, `chain_edge_test.go`, `chain_test.go`, `composition_audit_test.go`, `example_test.go`, `fuzz_test.go`, `http_integration_test.go`, `integration_profiles_test.go`, `leak_test.go`.
+- `.`: `benchmark_test.go`, `chain.go`, `chain_edge_test.go`, `chain_test.go`, `composition_audit_test.go`, `example_test.go`, `fuzz_test.go`, `http_integration_test.go`, `integration_profiles_test.go`, `leak_test.go`, `origin_consistency_test.go`.
 - `bodylimit`: `audit_test.go`, `bodylimit.go`, `bodylimit_test.go`, `edge_test.go`, `fuzz_test.go`.
 - `compress`: `compress.go`, `compress_test.go`, `edge_test.go`, `fuzz_test.go`, `mutation_boundaries_test.go`.
 - `content`: `content.go`, `content_test.go`, `edge_test.go`, `fuzz_test.go`, `mutation_boundaries_test.go`.
-- `cors`: `cors.go`, `cors_test.go`, `edge_test.go`, `fuzz_test.go`, `mutation_boundaries_test.go`, `normalization_test.go`.
+- `cors`: `cors.go`, `cors_test.go`, `edge_test.go`, `fuzz_test.go`, `ip_literal_test.go`, `mutation_boundaries_test.go`, `normalization_test.go`.
 - `csrf`: `csrf.go`, `csrf_test.go`, `fuzz_test.go`.
 - `deadline`: `deadline.go`, `deadline_test.go`, `edge_test.go`, `mutation_boundaries_test.go`, `timeout.go`.
 - `integration/siblings`: `authentication_v2_test.go`, `platform_test.go`, `siblings_test.go`.
 - `internal/httpx`: `header.go`, `header_test.go`, `mutation_boundaries_test.go`, `response.go`, `response_test.go`.
+- `internal/origin`: `edge_test.go`, `fuzz_test.go`, `origin.go`, `origin_test.go`.
 - `middlewaretest`: `interfaces_test.go`, `middlewaretest.go`, `middlewaretest_test.go`.
 - `observe`: `audit_test.go`, `edge_test.go`, `observe.go`, `observe_test.go`.
 - `proxy`: `edge_test.go`, `fuzz_test.go`, `mutation_boundaries_test.go`, `proxy.go`, `proxy_test.go`.

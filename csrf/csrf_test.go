@@ -71,8 +71,11 @@ func TestCrossOriginUnsafeRequestsAreRejected(t *testing.T) {
 		{http.MethodPost, "/account", "cross-site", "https://partner.example", true},
 		{http.MethodPost, "/account", "", "https://partner.example", true},
 		{http.MethodPost, "/account", "cross-site", "http://[2001:db8::1]:8080", true},
-		{http.MethodPost, "/account", "cross-site", "https://partner.example:443", false},
-		{http.MethodPost, "/account", "cross-site", "https://PARTNER.example", false},
+		{http.MethodPost, "/account", "cross-site", "https://partner.example:443", true},
+		{http.MethodPost, "/account", "cross-site", "https://PARTNER.example", true},
+		{http.MethodPost, "/account", "cross-site", "https://partner.example:8443", false},
+		{http.MethodPost, "/account", "cross-site", "http://partner.example", false},
+		{http.MethodPost, "/account", "cross-site", "http://[2001:0db8::1]:8080", true},
 		{http.MethodPost, "/webhooks/stripe", "cross-site", "https://evil.example", true},
 		{http.MethodPut, "/webhooks/stripe", "cross-site", "https://evil.example", false},
 		{http.MethodPost, "/webhooks/stripe/extra", "cross-site", "https://evil.example", false},
@@ -123,28 +126,21 @@ func TestInvalidPolicyIsRejected(t *testing.T) {
 		{"long origin", csrf.Policy{TrustedOrigins: []string{"https://" + strings.Repeat("a", 2048) + ".example"}}},
 		{"no scheme", csrf.Policy{TrustedOrigins: []string{"partner.example"}}},
 		{"other scheme", csrf.Policy{TrustedOrigins: []string{"ftp://partner.example"}}},
-		{"uppercase scheme", csrf.Policy{TrustedOrigins: []string{"HTTPS://partner.example"}}},
-		{"uppercase host", csrf.Policy{TrustedOrigins: []string{"https://Partner.example"}}},
-		{"unicode host", csrf.Policy{TrustedOrigins: []string{"https://bücher.example"}}},
-		{"default https port", csrf.Policy{TrustedOrigins: []string{"https://partner.example:443"}}},
-		{"default http port", csrf.Policy{TrustedOrigins: []string{"http://partner.example:80"}}},
 		{"empty port", csrf.Policy{TrustedOrigins: []string{"https://partner.example:"}}},
-		{"leading zero port", csrf.Policy{TrustedOrigins: []string{"https://partner.example:08443"}}},
 		{"port out of range", csrf.Policy{TrustedOrigins: []string{"https://partner.example:65536"}}},
 		{"trailing slash", csrf.Policy{TrustedOrigins: []string{"https://partner.example/"}}},
 		{"path", csrf.Policy{TrustedOrigins: []string{"https://partner.example/app"}}},
 		{"query", csrf.Policy{TrustedOrigins: []string{"https://partner.example?x"}}},
-		{"empty query", csrf.Policy{TrustedOrigins: []string{"https://partner.example?"}}},
 		{"fragment", csrf.Policy{TrustedOrigins: []string{"https://partner.example#x"}}},
 		{"user information", csrf.Policy{TrustedOrigins: []string{"https://user@partner.example"}}},
 		{"null origin", csrf.Policy{TrustedOrigins: []string{"null"}}},
 		{"wildcard origin", csrf.Policy{TrustedOrigins: []string{"*"}}},
-		{"IPv4 shorthand", csrf.Policy{TrustedOrigins: []string{"http://127.1"}}},
 		{"invalid IPv4", csrf.Policy{TrustedOrigins: []string{"http://256.0.0.1"}}},
 		{"numeric last label", csrf.Policy{TrustedOrigins: []string{"http://example.123"}}},
-		{"uncompressed IPv6", csrf.Policy{TrustedOrigins: []string{"http://[2001:0db8:0::1]"}}},
-		{"IPv4-mapped IPv6", csrf.Policy{TrustedOrigins: []string{"http://[::ffff:1.2.3.4]"}}},
 		{"IPv6 zone", csrf.Policy{TrustedOrigins: []string{"http://[fe80::1%25en0]"}}},
+		{"octal IPv4", csrf.Policy{TrustedOrigins: []string{"http://192.168.001.010"}}},
+		{"leading zero port", csrf.Policy{TrustedOrigins: []string{"https://partner.example:08443"}}},
+		{"zero-padded default port", csrf.Policy{TrustedOrigins: []string{"https://partner.example:0443"}}},
 		{"empty pattern", csrf.Policy{BypassPatterns: []string{""}}},
 		{"malformed pattern", csrf.Policy{BypassPatterns: []string{"POST /webhooks/{"}}},
 		{"conflicting patterns", csrf.Policy{BypassPatterns: []string{"POST /hooks/{a}", "POST /hooks/{b}"}}},
@@ -155,7 +151,11 @@ func TestInvalidPolicyIsRejected(t *testing.T) {
 			t.Fatalf("%s: New error = %v", tc.name, err)
 		}
 	}
-	for _, origin := range []string{"https://partner.example", "http://127.0.0.1:8080", "http://[::1]", "https://xn--bcher-kva.example", "https://partner.example:8443"} {
+	for _, origin := range []string{
+		"https://partner.example", "http://127.0.0.1:8080", "http://[::1]", "https://xn--bcher-kva.example", "https://partner.example:8443",
+		"HTTPS://Partner.example", "https://partner.example:443", "https://bücher.example", "http://127.1", "http://[2001:0db8:0::1]",
+		"http://[::ffff:1.2.3.4]", "https://partner.example?",
+	} {
 		if _, err := csrf.New(csrf.Policy{TrustedOrigins: []string{origin}}); err != nil {
 			t.Fatalf("canonical origin %q rejected: %v", origin, err)
 		}
@@ -179,5 +179,49 @@ func TestSubtreeAndMethodlessBypassPatterns(t *testing.T) {
 		{http.MethodPost, "/account", "cross-site", "https://evil.example", false},
 	} {
 		serve(t, middleware, tc)
+	}
+}
+
+// The trusted-origin fallback admits a request rejected by
+// CrossOriginProtection only when it carries exactly one Origin that parses
+// and serializes to a trusted origin.
+func TestTrustedOriginFallbackRequiresOneParsableTrustedOrigin(t *testing.T) {
+	t.Parallel()
+
+	middleware, err := csrf.New(csrf.Policy{TrustedOrigins: []string{"https://partner.example"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name    string
+		site    string
+		origins []string
+		pass    bool
+	}{
+		{"trusted", "cross-site", []string{"https://partner.example"}, true},
+		{"trusted without Sec-Fetch-Site", "", []string{"https://partner.example"}, true},
+		{"trusted same-site", "same-site", []string{"https://partner.example"}, true},
+		{"untrusted cross-site", "cross-site", []string{"https://evil.example"}, false},
+		{"missing Origin", "cross-site", nil, false},
+		{"empty Origin", "cross-site", []string{""}, false},
+		{"unparsable Origin", "cross-site", []string{"https://partner.example/path"}, false},
+		{"Origin with spaces", "cross-site", []string{" https://partner.example"}, false},
+		{"null Origin", "cross-site", []string{"null"}, false},
+		{"null Origin without Sec-Fetch-Site", "", []string{"null"}, false},
+		{"two Origin values", "cross-site", []string{"https://partner.example", "https://partner.example"}, false},
+		{"trusted then untrusted", "cross-site", []string{"https://partner.example", "https://evil.example"}, false},
+	} {
+		called := false
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/account", nil)
+		req.Host = "app.example"
+		if tc.site != "" {
+			req.Header.Set("Sec-Fetch-Site", tc.site)
+		}
+		req.Header["Origin"] = tc.origins
+		recorder := httptest.NewRecorder()
+		middleware(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { called = true })).ServeHTTP(recorder, req)
+		if called != tc.pass || (!tc.pass && recorder.Code != http.StatusForbidden) {
+			t.Fatalf("%s: status=%d called=%v; want called=%v", tc.name, recorder.Code, called, tc.pass)
+		}
 	}
 }

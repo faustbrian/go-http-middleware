@@ -543,8 +543,9 @@ func (e *ConfigError) Unwrap() error
     Unwrap exposes ErrInvalidPolicy for errors.Is.
 
 type Policy struct {
-	// TrustedOrigins admits unsafe requests whose Origin header equals one entry exactly. Each entry must be the
-	// browser serialization lowercase http(s)://host[:port] with no default port, path or user information; at most 256.
+	// TrustedOrigins admits unsafe requests from these http(s)://host[:port] origins. Entries and the received Origin
+	// are compared after the same browser serialization the cors package uses, so case, default ports and IP-literal
+	// spelling do not matter. IPv4 labels or ports with a leading zero, "null" and "*" are rejected; at most 256.
 	TrustedOrigins []string
 	// BypassPatterns are net/http ServeMux patterns, such as "POST /webhooks/{id}", whose direct matches skip the
 	// check entirely. Use them only for endpoints that accept no ambient credentials (cookies, HTTP authentication or
@@ -693,6 +694,45 @@ func Track(writer http.ResponseWriter) (http.ResponseWriter, *Recorder)
     not, including existing 101 tracking omission without write/flush/hijack.
     Counts reflect successful write results, not framing or delivery
     acknowledgment.
+
+package origin // import "github.com/faustbrian/go-http-middleware/v2/internal/origin"
+
+Package origin serializes HTTP Origin values with the WHATWG URL origin rules
+a browser applies, so that configured allowlists and received Origin fields are
+compared on one normal form. Hosts are lowercase IDNA ASCII, IPv6 literals are
+compressed lowercase hex without embedded IPv4, IPv4 shorthand, hexadecimal and
+octal forms become dotted decimal, and default ports are dropped. The opaque
+origin "null" serializes as itself.
+
+CONSTANTS
+
+const MaximumBytes = 2_048
+    MaximumBytes bounds the raw origin bytes that are parsed.
+
+
+FUNCTIONS
+
+func CanonicalPort(raw string) bool
+    CanonicalPort reports whether raw has no port, or a port written as its
+    decimal value without leading zeros, which is the only form a browser sends.
+    Configured keeps a zero-padded port as written, so an entry such as
+    https://example.com:08443 would never match the :8443 a browser sends.
+
+func Configured(raw string) (string, bool)
+    Configured is Received for policy entries, which also rejects
+    leading-zero IPv4 labels: browsers read them as octal, so an entry such as
+    192.168.001.010 would silently allow 192.168.1.8 instead.
+
+func Exact(raw string) bool
+    Exact reports whether raw is already the serialization a browser sends:
+    it is a valid configured origin, Configured(raw) returns raw itself,
+    and any port has no leading zero. It rejects every other spelling,
+    such as an uppercase scheme or host, a default port, a zero-padded port,
+    IPv4 shorthand or an uncompressed IPv6 literal.
+
+func Received(raw string) (string, bool)
+    Received serializes a received Origin field value the way a browser would,
+    so it can be compared with configured entries on one normal form.
 
 package middlewaretest // import "github.com/faustbrian/go-http-middleware/v2/middlewaretest"
 

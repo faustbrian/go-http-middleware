@@ -130,6 +130,18 @@
         },
         {
           "module_directory": ".",
+          "directory": "internal/origin",
+          "name": "origin",
+          "import_path": "github.com/faustbrian/go-http-middleware/v2/internal/origin",
+          "kind": "internal",
+          "production": true,
+          "executable": true,
+          "coverage_required": true,
+          "build_required": true,
+          "build_tags": []
+        },
+        {
+          "module_directory": ".",
           "directory": "middlewaretest",
           "name": "middlewaretest",
           "import_path": "github.com/faustbrian/go-http-middleware/v2/middlewaretest",

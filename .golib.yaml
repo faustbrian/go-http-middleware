@@ -28,6 +28,7 @@ api:
         - ./csrf
         - ./deadline
         - ./internal/httpx
+        - ./internal/origin
         - ./middlewaretest
         - ./observe
         - ./proxy
@@ -89,7 +90,7 @@ operations:
         budget: 10000x
         timeout: 20m
       - type: go-test
-        packages: [./cors]
+        packages: [./internal/origin]
         fuzz: '^FuzzCanonicalOriginIsIdempotent$'
         budget: 10000x
         timeout: 20m
