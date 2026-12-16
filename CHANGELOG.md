@@ -2,6 +2,24 @@
 
 This project follows Semantic Versioning and Keep a Changelog.
 
+## Unreleased
+
+### Changed
+
+- `csrf` and `cors` now share one origin serializer. `csrf.New` accepts
+  trusted origins in any spelling a browser would normalize, such as
+  `HTTPS://Partner.example`, `https://partner.example:443`, `http://127.1`
+  or `http://[2001:0db8:0::1]`, where it returned `ErrInvalidPolicy` before,
+  and matches the received `Origin` after the same normalization instead of
+  byte for byte, so `csrf` and `cors` now agree on every origin. Leading-zero
+  IPv4 labels, `null` and `*` remain invalid trusted origins. This widens what
+  `csrf.New` accepts, so it ships in a minor release. `cors` behavior is
+  unchanged.
+- A request that `http.CrossOriginProtection` rejects now passes `csrf` as
+  a trusted origin only when it carries exactly one `Origin` field that
+  parses and serializes to a trusted origin. A request with several
+  `Origin` fields is no longer trusted on its first value.
+
 ## 2.2.0 - 2026-12-15
 
 ### Added

@@ -53,8 +53,12 @@ Fetch Metadata policy:
   prefers to deriving the target origin from request data.
 - Fetch Metadata is only sent to potentially trustworthy URLs. Serve the whole
   application over HTTPS with HSTS, as OWASP requires.
-- `TrustedOrigins` must already be in the serialization browsers send, because
-  the comparison is byte for byte; any other spelling is a constructor error.
+- `TrustedOrigins` entries and the received `Origin` are both reduced to the
+  serialization browsers send, with the same rules `cors` uses, before they
+  are compared. Case, default ports and IP-literal spelling therefore do not
+  matter. IPv4 labels with a leading zero, which browsers read as octal, are a
+  constructor error, and so are `null` and `*`: a trusted `null` would admit
+  any sandboxed page.
 - `BypassPatterns` are only for endpoints that accept no ambient credentials
   (cookies, HTTP authentication or client certificates) and authenticate each
   caller explicitly, such as signed webhooks. A cross-origin API that browsers

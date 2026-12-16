@@ -11,14 +11,9 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/netip"
-	"net/url"
-	"strconv"
-	"strings"
-
-	"golang.org/x/net/idna"
 
 	"github.com/faustbrian/go-http-middleware/v2/internal/httpx"
+	"github.com/faustbrian/go-http-middleware/v2/internal/origin"
 )
 
 // ErrInvalidPolicy identifies invalid CSRF policy configuration.
@@ -38,8 +33,9 @@ func (e *ConfigError) Unwrap() error { return ErrInvalidPolicy }
 
 // Policy is copied during construction; Deny is borrowed.
 type Policy struct {
-	// TrustedOrigins admits unsafe requests whose Origin header equals one entry exactly. Each entry must be the
-	// browser serialization lowercase http(s)://host[:port] with no default port, path or user information; at most 256.
+	// TrustedOrigins admits unsafe requests from these http(s)://host[:port] origins. Entries and the received Origin
+	// are compared after the same browser serialization the cors package uses, so case, default ports and IP-literal
+	// spelling do not matter. IPv4 labels with a leading zero, "null" and "*" are rejected; at most 256.
 	TrustedOrigins []string
 	// BypassPatterns are net/http ServeMux patterns, such as "POST /webhooks/{id}", whose direct matches skip the
 	// check entirely. Use them only for endpoints that accept no ambient credentials (cookies, HTTP authentication or
@@ -51,10 +47,7 @@ type Policy struct {
 	Deny http.Handler
 }
 
-const (
-	maximumEntries      = 256
-	maximumOriginLength = 2_048
-)
+const maximumEntries = 256
 
 // New validates the policy and returns middleware that rejects unsafe-method
 // requests (anything except GET, HEAD and OPTIONS) that a browser marks as
@@ -70,15 +63,15 @@ func New(policy Policy) (func(http.Handler) http.Handler, error) {
 	if len(policy.BypassPatterns) > maximumEntries {
 		return nil, &ConfigError{Field: "bypass patterns"}
 	}
-	protection := http.NewCrossOriginProtection()
-	for _, origin := range policy.TrustedOrigins {
-		if !canonicalOrigin(origin) {
+	trusted := make(map[string]bool, len(policy.TrustedOrigins))
+	for _, raw := range policy.TrustedOrigins {
+		canonical, ok := origin.Configured(raw)
+		if !ok || canonical == "null" {
 			return nil, &ConfigError{Field: "trusted origin"}
 		}
-		if err := protection.AddTrustedOrigin(origin); err != nil {
-			return nil, &ConfigError{Field: "trusted origin"}
-		}
+		trusted[canonical] = true
 	}
+	protection := http.NewCrossOriginProtection()
 	for _, pattern := range policy.BypassPatterns {
 		if !addBypass(protection, pattern) {
 			return nil, &ConfigError{Field: "bypass pattern"}
@@ -90,8 +83,27 @@ func New(policy Policy) (func(http.Handler) http.Handler, error) {
 			httpx.SafeError(w, http.StatusForbidden, "cross-origin request denied\n")
 		})
 	}
-	protection.SetDenyHandler(deny)
-	return protection.Handler, nil
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if err := protection.Check(r); err != nil && !trustedOrigin(trusted, r.Header) {
+				deny.ServeHTTP(w, r)
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	}, nil
+}
+
+// trustedOrigin reports whether the request carries exactly one Origin whose
+// browser serialization is a trusted origin. Trusted origins are checked here
+// rather than registered with CrossOriginProtection, which compares raw bytes.
+func trustedOrigin(trusted map[string]bool, header http.Header) bool {
+	values := header.Values("Origin")
+	if len(values) != 1 {
+		return false
+	}
+	canonical, ok := origin.Received(values[0])
+	return ok && trusted[canonical]
 }
 
 // addBypass reports whether ServeMux accepted the pattern; it panics on
@@ -107,56 +119,4 @@ func addBypass(protection *http.CrossOriginProtection, pattern string) (accepted
 	}()
 	protection.AddInsecureBypassPattern(pattern)
 	return true
-}
-
-// canonicalOrigin reports whether raw is already the serialization a browser
-// sends in Origin. CrossOriginProtection compares origins byte for byte, so any
-// other spelling of an allowed origin would never match and is rejected.
-func canonicalOrigin(raw string) bool {
-	if raw == "" || len(raw) > maximumOriginLength {
-		return false
-	}
-	parsed, err := url.Parse(raw)
-	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.User != nil || parsed.Opaque != "" ||
-		parsed.Path != "" || parsed.RawPath != "" || parsed.ForceQuery || parsed.RawQuery != "" || parsed.Fragment != "" {
-		return false
-	}
-	hostname, port := parsed.Hostname(), parsed.Port()
-	if hostname == "" || strings.HasSuffix(parsed.Host, ":") ||
-		(parsed.Scheme == "http" && port == "80") || (parsed.Scheme == "https" && port == "443") {
-		return false
-	}
-	if port != "" {
-		if number, err := strconv.ParseUint(port, 10, 16); err != nil || strconv.FormatUint(number, 10) != port {
-			return false
-		}
-	}
-	host := hostname
-	if strings.HasPrefix(parsed.Host, "[") {
-		address, err := netip.ParseAddr(hostname)
-		if err != nil || !address.Is6() || address.Is4In6() || address.Zone() != "" {
-			return false
-		}
-		host = "[" + address.String() + "]"
-	} else if lastLabelNumeric(hostname) {
-		address, err := netip.ParseAddr(hostname)
-		if err != nil || !address.Is4() {
-			return false
-		}
-	} else if ascii, err := idna.Lookup.ToASCII(hostname); err != nil || ascii != hostname || strings.ToLower(hostname) != hostname {
-		return false
-	}
-	serialized := parsed.Scheme + "://" + host
-	if port != "" {
-		serialized += ":" + port
-	}
-	return serialized == raw
-}
-
-// lastLabelNumeric reports whether a browser's URL parser would treat host as
-// an IPv4 address, which it then serializes in dotted decimal.
-func lastLabelNumeric(host string) bool {
-	trimmed := strings.TrimSuffix(host, ".")
-	last := trimmed[strings.LastIndexByte(trimmed, '.')+1:]
-	return last != "" && (strings.Trim(last, "0123456789") == "" || strings.HasPrefix(strings.ToLower(last), "0x"))
 }
