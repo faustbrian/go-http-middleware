@@ -4,7 +4,7 @@
 [Next: Documentation map](../../docs/index.md)
 
 This internal, non-releasable module verifies that `http-middleware` composes
-with the independently released Golib HTTP service stack. It is an engineering
+with the independently released HTTP service stack. It is an engineering
 verification harness, not a public library or an installation target.
 
 The tests prove three boundaries:
@@ -30,10 +30,12 @@ HTTP integration uses the canonical `adapters/http` package.
 Correlation uses its canonical `adapters/http` package and identifier v2
 generation. Other independently released siblings retain their pinned versions.
 
-Run the contract for every declared module from the repository root:
+Run the contract for every module from the repository root, or this harness
+alone against its pinned releases:
 
 ```sh
-make check
+scripts/check.sh test
+(cd integration/siblings && GOWORK=off go test ./... -count=1)
 ```
 
 For the ownership model and composition guidance, see the

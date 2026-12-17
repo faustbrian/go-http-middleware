@@ -124,12 +124,6 @@ policy are recorded in the
 [conformance matrix](specification/README.md) maps those decisions to
 authoritative sources and executable evidence.
 
-Shared package selection, construction, ownership, and lifecycle expectations
-follow the versioned [Golib ecosystem
-index](https://github.com/faustbrian/go-library-tools/blob/v1.8.4/docs/ecosystem/README.md)
-and its [service-edge package
-guidance](https://github.com/faustbrian/go-library-tools/blob/v1.8.4/docs/ecosystem/design-language.md#package-families-and-selection).
-
 ## Compatibility
 
 The minimum toolchain is Go 1.27.0. Normal tracking and header wrappers preserve
@@ -152,11 +146,10 @@ review user-visible changes in the [changelog](CHANGELOG.md).
 GOWORK=off go test ./...
 ```
 
-`make check` and `make ci` use bounded local checks with the pinned public
-verifier in `.golib.yaml`; `make check-full` retains explicit full assurance,
-HTTP conformance and owned public-dependency interoperability. See
+Run `scripts/check.sh` for the same checks CI runs. CI also runs HTTP
+conformance, owned public-dependency interoperability and a fuzz smoke. See
 [contributor verification](CONTRIBUTING.md#verification) for isolated module
-tests, fuzz seeds versus active exploration and optional local mutation.
+tests and fuzz seeds versus active exploration.
 The CI badge reflects the workflow's Required result; release qualification
 and publication remain separate boundaries.
 

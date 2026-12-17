@@ -3,7 +3,7 @@
 [Documentation map](index.md) · [Repository README](../README.md)
 [Next: Security deployment](security.md)
 
-The authoritative symbol list is Go documentation plus `api/baseline.txt`.
+The authoritative symbol list is the Go documentation.
 This page explains the contracts that types alone cannot express.
 
 `Middleware` is `func(http.Handler) http.Handler`. `New` accepts unnamed

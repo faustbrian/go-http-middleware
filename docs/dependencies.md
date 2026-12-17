@@ -25,6 +25,6 @@ Command-line quality tools are version-pinned in the Makefile and are invoked
 with `go run`; they are not library dependencies.
 
 [`integration/siblings`](../integration/siblings/README.md) is a separate,
-non-releasable test module. It pins the compatible Golib module versions used
+non-releasable test module. It pins the compatible sibling module versions used
 by the interoperability checks while keeping them out of the production module
 graph.

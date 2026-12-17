@@ -27,5 +27,6 @@ transport to Go.
 | `HTTPMIDDLEWARE-DEC-014` | Cache and maintenance response policy |
 | `HTTPMIDDLEWARE-DEC-015` | Concern ownership and sibling integration |
 
-Run `golib specification check` offline and add `--online` to verify reviewed
-authority content and change-monitor pins.
+`scripts/check-conformance.sh` validates the manifest and decision register;
+verify reviewed authority content against its pinned digests when an authority
+changes.
