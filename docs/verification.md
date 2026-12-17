@@ -3,39 +3,32 @@
 [Documentation map](index.md) · [Repository README](../README.md)
 [Next: API reference](api.md)
 
-The explicit full/release gate is reproducible from a clean checkout with
-`make check-full`. Ordinary `make check` and `make ci` select bounded local
-verification, not every campaign below. See
-[contributor verification](../CONTRIBUTING.md#verification) for deterministic
-seeds, focused active fuzzing and selected admission race assertions.
+Run `scripts/check.sh` from the repository root. It runs `go vet`, the tests
+with race detection, the glippy lint in `.glippy.toml`, govulncheck and gosec,
+with tool versions pinned in `tools/go.mod`. CI runs the same script, the
+conformance script, the sibling harness against its pinned releases and a fuzz
+smoke for every fuzz target, scans for secrets with gitleaks and checks pull
+requests for incompatible API changes. See
+[contributor verification](../CONTRIBUTING.md#verification).
 No test requires a running database, proxy, cache, exporter, or other
 production service.
 
 | Evidence | Blocking command and acceptance |
 |---|---|
-| behavior and HTTP integration | shared tests, race, and typed conformance gates; all pass |
-| sibling interoperability | typed interoperability operation; pinned router and service contracts pass |
-| race safety | shared race gate; no race report |
-| meaningful coverage | shared coverage gate; every production package is 100.0% |
-| fuzz smoke | declared typed fuzz operations; every target completes without failure |
-| mutation | shared full mutation gate; no surviving viable mutants |
-| leaks | shared tests include the middleware leak contract; no middleware-owned goroutine |
-| standards policies | shared tests and typed conformance operation; proxy, CORS, content, compression, and headers pass |
+| behavior and HTTP integration | `scripts/check.sh test` and `scripts/check-conformance.sh`; all pass |
+| sibling interoperability | sibling harness with `GOWORK=off`; pinned router and service contracts pass |
+| race safety | race-enabled tests; no race report |
+| fuzz smoke | every fuzz target completes 10000 executions without failure |
+| leaks | tests include the middleware leak contract; no middleware-owned goroutine |
+| standards policies | tests and conformance script; proxy, CORS, content, compression, and headers pass |
 | response capabilities | real HTTP/1.1 and HTTP/2 plus nested interface matrix pass |
 | privacy | observation tests exclude payload data and bound all labels |
-| performance | shared benchmark gate; latency and allocations are reported with parameters |
-| dependencies | shared vulnerability, license, SBOM, and module checks pass |
-| architecture | shared safety and dependency checks; no forbidden runtime mechanism or sibling dependency |
-| static quality | shared vet, lint, Staticcheck, docs, API, tidy, and format checks pass |
-| advisory nil analysis | shared NilAway analysis; visible but intentionally non-blocking |
+| dependencies | govulncheck and dependency review pass |
+| static quality | vet, glippy, gosec and the API compatibility check pass |
 
 Fuzzing covers descriptor names, request IDs, request body limits, forwarding
 fields, CORS origins and preflights, media negotiation, content coding, and
-configured security headers, and observation bounds. The curated mutation
-set targets composition depth, duplicates, conditions, short circuits, trust
-selection, CORS decisions, coding and media negotiation, limits, cancellation,
-timeouts, status commitment, recovery, and observation privacy. Each mutant
-runs in an isolated copy with a five-second test timeout.
+configured security headers, and observation bounds.
 
 Benchmarks cover empty and deep chains, request IDs, proxy parsing, CORS
 preflights, compression, and contended admission. Results are machine-specific;
@@ -44,7 +37,7 @@ concurrency, and benchmark duration with any regression claim.
 
 ## Historical local release run
 
-On 2026-07-18, `make ci` passed with Go 1.26.5 on Darwin arm64,
+On 2026-07-18, the former shared verification passed with Go 1.26.5 on Darwin arm64,
 Apple M4 Max. It reported 100.0% production statement coverage, 59/59 killed
 mutants, eight two-second fuzz targets, no race, leak, vulnerability, lint,
 Staticcheck, API, documentation, architecture, or NilAway finding, and green

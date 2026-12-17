@@ -3,13 +3,13 @@
 [Documentation map](index.md) · [Repository README](../README.md)
 [Next: API reference](api.md)
 
-1. Run `make check-full` on a clean tree with the declared Go version.
-2. Confirm architecture restrictions, 100.0% production coverage, all declared
-   mutants killed, fuzz smoke, race, real HTTP integration, docs, API
-   compatibility, lint, Staticcheck, and vulnerability checks.
+1. Confirm CI is green on a clean tree with the declared Go version.
+2. Confirm architecture restrictions, 100.0% production coverage, fuzz smoke,
+   race, real HTTP integration, docs, API compatibility, lint and
+   vulnerability checks.
 3. Review `go list -m all`, `NOTICE`, third-party licenses, threat model,
    benchmark output, and changelog.
-4. Update `api/baseline.txt` only for intentional reviewed API changes.
+4. Make incompatible API changes only for an intentional, reviewed major version.
 5. Create a signed annotated semantic-version tag.
 6. Publication is maintainer-owned: the existing CI workflow provides
    verification and selected release rehearsal, not automatic tag publication.

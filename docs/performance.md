@@ -6,8 +6,8 @@
 `BenchmarkBaseAndDeepChains`, `BenchmarkRequestID`, `BenchmarkProxyParsing`,
 `BenchmarkCORSPreflight`, `BenchmarkCompression`, and
 `BenchmarkAdmissionContention` report allocations and latency with `-benchmem`.
-Run `make check-full` on the target architecture before setting budgets; the shared
-contract includes the benchmark gate.
+Run `go test -run '^$' -bench Benchmark -benchmem .` on the target architecture
+before setting budgets.
 
 Base chains allocate only what their terminal and test writer require.
 Context-producing middleware necessarily allocates request context nodes.

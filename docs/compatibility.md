@@ -3,8 +3,8 @@
 [Documentation map](index.md) · [Repository README](../README.md)
 [Next: Adoption guides](adoption.md)
 
-The public contract is Go 1.27.0 `net/http`. API snapshots are checked against
-`api/baseline.txt`. Incompatible changes require a new major version, changelog,
+The public contract is Go 1.27.0 `net/http`. CI checks each pull request's
+exported API against its base with apidiff. Incompatible changes require a new major version, changelog,
 and migration notes.
 
 HTTP/1.1 and HTTP/2 real-listener tests cover final responses, trailers,
