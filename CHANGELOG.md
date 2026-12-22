@@ -4,6 +4,8 @@ This project follows Semantic Versioning and Keep a Changelog.
 
 ## Unreleased
 
+## 2.4.0 - 2026-12-22
+
 ### Changed
 
 - Run CI with this repository's own `scripts/check.sh` and standard tools
