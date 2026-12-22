@@ -43,7 +43,9 @@ without embedded IPv4 (`[2001:0db8:0::1]` becomes `[2001:db8::1]`,
 (`127.1`, `0x7f.0.0.1` and `2130706433` all become `127.0.0.1`). A host whose
 last label is numeric must be a valid IPv4 address. Configured IPv4 labels
 with a leading zero are rejected because browsers read them as octal, while a
-received origin in that form is serialized as the browser would. Percent-encoded
+received origin in that form is serialized as the browser would. A port with
+leading zeros is serialized as its decimal value, as a browser does, so a
+configured `:08443` matches the `:8443` a browser sends. Percent-encoded
 hosts, hosts that are not valid under IDNA STD3 rules (such as `a_b.example`)
 and IPv6 zone identifiers are rejected. `New` returns `ErrInvalidPolicy` for any
 such configured origin. The

@@ -25,6 +25,7 @@ func TestExactRejectsEveryNonCanonicalSpelling(t *testing.T) {
 		{"uncompressed IPv6", "http://[2001:0DB8:0:0:0:0:0:1]", "http://[2001:db8::1]"},
 		{"IPv4-mapped IPv6", "http://[::ffff:1.2.3.4]", "http://[::ffff:102:304]"},
 		{"empty query", "https://partner.example?", "https://partner.example"},
+		{"zero-padded port", "https://partner.example:08443", "https://partner.example:8443"},
 	} {
 		configured, ok := Configured(tc.raw)
 		if !ok || configured != tc.canonical {
@@ -36,31 +37,28 @@ func TestExactRejectsEveryNonCanonicalSpelling(t *testing.T) {
 	}
 }
 
-func TestExactAndCanonicalPortRejectZeroPaddedPorts(t *testing.T) {
+func TestZeroPaddedPortsSerializeAsTheirDecimalValue(t *testing.T) {
 	t.Parallel()
 
-	for raw, canonical := range map[string]bool{
-		"https://partner.example":       true,
-		"https://partner.example:8443":  true,
-		"https://partner.example:08443": false,
-		"https://partner.example:0443":  false,
-		"https://partner.example:00":    false,
-		"http://[::1]:0080":             false,
-		"http://[::1]:8080":             true,
+	for raw, canonical := range map[string]string{
+		"https://partner.example:08443": "https://partner.example:8443",
+		"https://partner.example:0443":  "https://partner.example",
+		"http://partner.example:0080":   "http://partner.example",
+		"https://partner.example:00":    "https://partner.example:0",
+		"http://[::1]:0080":             "http://[::1]",
+		"http://[::1]:08080":            "http://[::1]:8080",
 	} {
-		if got := CanonicalPort(raw); got != canonical {
-			t.Fatalf("CanonicalPort(%q) = %v, want %v", raw, got, canonical)
+		for name, serialize := range map[string]func(string) (string, bool){"Configured": Configured, "Received": Received} {
+			if got, ok := serialize(raw); !ok || got != canonical {
+				t.Fatalf("%s(%q) = %q, %v; want %q", name, raw, got, ok, canonical)
+			}
 		}
-		if !canonical && Exact(raw) {
+		if Exact(raw) {
 			t.Fatalf("Exact(%q) = true for a zero-padded port", raw)
 		}
 	}
-	// Configured keeps the port as written, so cors behavior is unchanged.
-	if got, ok := Configured("https://partner.example:08443"); !ok || got != "https://partner.example:08443" {
-		t.Fatalf("Configured kept-port = %q, %v", got, ok)
-	}
-	if CanonicalPort("http://[::1") {
-		t.Fatal("CanonicalPort accepted an unparsable origin")
+	if _, ok := Configured("https://partner.example:065536"); ok {
+		t.Fatal("Configured accepted a zero-padded port above 65535")
 	}
 }
 

@@ -2,8 +2,8 @@
 // rules a browser applies, so that configured allowlists and received Origin
 // fields are compared on one normal form. Hosts are lowercase IDNA ASCII,
 // IPv6 literals are compressed lowercase hex without embedded IPv4, IPv4
-// shorthand, hexadecimal and octal forms become dotted decimal, and default
-// ports are dropped. The opaque origin "null" serializes as itself.
+// shorthand, hexadecimal and octal forms become dotted decimal, ports lose
+// leading zeros and default ports are dropped. The opaque origin "null" serializes as itself.
 package origin
 
 import (
@@ -32,30 +32,12 @@ func Received(raw string) (string, bool) { return serialize(raw, false) }
 func Configured(raw string) (string, bool) { return serialize(raw, true) }
 
 // Exact reports whether raw is already the serialization a browser sends: it
-// is a valid configured origin, Configured(raw) returns raw itself, and any
-// port has no leading zero. It rejects every other spelling, such as an
-// uppercase scheme or host, a default port, a zero-padded port, IPv4
-// shorthand or an uncompressed IPv6 literal.
+// is a valid configured origin and Configured(raw) returns raw itself. It
+// rejects every other spelling, such as an uppercase scheme or host, a default
+// port, a zero-padded port, IPv4 shorthand or an uncompressed IPv6 literal.
 func Exact(raw string) bool {
 	canonical, ok := Configured(raw)
-	return ok && canonical == raw && CanonicalPort(raw)
-}
-
-// CanonicalPort reports whether raw has no port, or a port written as its
-// decimal value without leading zeros, which is the only form a browser
-// sends. Configured keeps a zero-padded port as written, so an entry such as
-// https://example.com:08443 would never match the :8443 a browser sends.
-func CanonicalPort(raw string) bool {
-	parsed, err := url.Parse(raw)
-	if err != nil {
-		return false
-	}
-	port := parsed.Port()
-	if port == "" {
-		return true
-	}
-	number, err := strconv.ParseUint(port, 10, 16)
-	return err == nil && strconv.FormatUint(number, 10) == port
+	return ok && canonical == raw
 }
 
 func serialize(raw string, configured bool) (string, bool) {
@@ -88,9 +70,12 @@ func serialize(raw string, configured bool) (string, bool) {
 		return "", false
 	}
 	if port != "" {
-		if _, err := strconv.ParseUint(port, 10, 16); err != nil {
+		// The URL parser reads a port as a decimal number, so :08443 is :8443.
+		number, err := strconv.ParseUint(port, 10, 16)
+		if err != nil {
 			return "", false
 		}
+		port = strconv.FormatUint(number, 10)
 	}
 	if (parsed.Scheme == "http" && port == "80") || (parsed.Scheme == "https" && port == "443") {
 		port = ""
