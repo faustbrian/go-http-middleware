@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -20,6 +21,7 @@ func FuzzUnsafeCrossSiteRequest(f *testing.F) {
 		f.Add(http.MethodPost, seed)
 	}
 	f.Add("DELETE", "https://partner.example:443")
+	f.Add(http.MethodPost, "https://partner.example:0443")
 	middleware, err := csrf.New(csrf.Policy{TrustedOrigins: []string{"https://partner.example"}})
 	if err != nil {
 		f.Fatal(err)
@@ -47,8 +49,10 @@ func FuzzUnsafeCrossSiteRequest(f *testing.F) {
 				t.Fatalf("admitted unparsable origin %q: %v", value, err)
 			}
 			host, err := idna.Lookup.ToASCII(parsed.Hostname())
+			// A browser reads the port as a decimal number, so :0443 is :443.
+			port, portErr := strconv.ParseUint(parsed.Port(), 10, 16)
 			if !strings.EqualFold(parsed.Scheme, "https") || err != nil || strings.ToLower(host) != "partner.example" ||
-				(parsed.Port() != "" && parsed.Port() != "443") {
+				(parsed.Port() != "" && (portErr != nil || port != 443)) {
 				t.Fatalf("admitted origin %q: scheme=%q host=%q port=%q", value, parsed.Scheme, host, parsed.Port())
 			}
 		}

@@ -20,9 +20,6 @@ func TestCORSAndCSRFClassifyOriginsIdentically(t *testing.T) {
 		invalid = iota
 		admit
 		deny
-		// csrfInvalid marks an entry cors keeps as written but csrf rejects,
-		// because it can never match an origin a browser sends.
-		csrfInvalid
 	)
 	for _, tc := range []struct {
 		name, configured, received string
@@ -45,7 +42,11 @@ func TestCORSAndCSRFClassifyOriginsIdentically(t *testing.T) {
 		{"default https port", "https://partner.example:443", "https://partner.example", admit},
 		{"default http port", "http://partner.example:80", "http://partner.example", admit},
 		{"received default port", "https://partner.example", "https://partner.example:443", admit},
-		{"leading-zero port", "https://partner.example:08443", "https://partner.example:8443", csrfInvalid},
+		// A browser sends :8443, so an entry written :08443 must match it.
+		{"leading-zero port", "https://partner.example:08443", "https://partner.example:8443", admit},
+		{"leading-zero port, other port", "https://partner.example:08443", "https://partner.example:443", deny},
+		{"zero-padded default port", "https://partner.example:0443", "https://partner.example", admit},
+		{"received leading-zero port", "https://partner.example:8443", "https://partner.example:08443", admit},
 		{"other port", "https://partner.example", "https://partner.example:8443", deny},
 		{"other scheme", "https://partner.example", "http://partner.example", deny},
 		{"domain trailing dot", "https://partner.example.", "https://partner.example.", admit},
@@ -59,6 +60,14 @@ func TestCORSAndCSRFClassifyOriginsIdentically(t *testing.T) {
 		{"other URL scheme", "ftp://partner.example", "ftp://partner.example", invalid},
 		{"underscore host", "https://a_b.example", "https://a_b.example", invalid},
 	} {
+		// cors echoes the browser serialization of the received Origin.
+		wantAllowOrigin := map[string]string{
+			"leading-zero port":          "https://partner.example:8443",
+			"received leading-zero port": "https://partner.example:8443",
+			"zero-padded default port":   "https://partner.example",
+			"uppercase received origin":  "https://partner.example",
+			"received default port":      "https://partner.example",
+		}[tc.name]
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			corsMiddleware, corsErr := cors.New(cors.Policy{AllowedOrigins: []string{tc.configured}})
@@ -66,19 +75,6 @@ func TestCORSAndCSRFClassifyOriginsIdentically(t *testing.T) {
 			if tc.want == invalid {
 				if !errors.Is(corsErr, cors.ErrInvalidPolicy) || !errors.Is(csrfErr, csrf.ErrInvalidPolicy) {
 					t.Fatalf("configured %q: cors error %v, csrf error %v; want both invalid", tc.configured, corsErr, csrfErr)
-				}
-				return
-			}
-			if tc.want == csrfInvalid {
-				if corsErr != nil || !errors.Is(csrfErr, csrf.ErrInvalidPolicy) {
-					t.Fatalf("configured %q: cors error %v, csrf error %v; want only csrf invalid", tc.configured, corsErr, csrfErr)
-				}
-				corsRequest := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil)
-				corsRequest.Header.Set("Origin", tc.received)
-				corsRecorder := httptest.NewRecorder()
-				corsMiddleware(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})).ServeHTTP(corsRecorder, corsRequest)
-				if corsRecorder.Header().Get("Access-Control-Allow-Origin") != "" {
-					t.Fatalf("configured %q: cors admitted Origin %q", tc.configured, tc.received)
 				}
 				return
 			}
@@ -90,7 +86,12 @@ func TestCORSAndCSRFClassifyOriginsIdentically(t *testing.T) {
 			corsRequest.Header.Set("Origin", tc.received)
 			corsRecorder := httptest.NewRecorder()
 			corsMiddleware(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})).ServeHTTP(corsRecorder, corsRequest)
-			corsAdmitted := corsRecorder.Header().Get("Access-Control-Allow-Origin") != ""
+			allowOrigin := corsRecorder.Header().Get("Access-Control-Allow-Origin")
+			corsAdmitted := allowOrigin != ""
+			if wantAllowOrigin != "" && allowOrigin != wantAllowOrigin {
+				t.Fatalf("configured %q, Origin %q: Access-Control-Allow-Origin = %q, want %q",
+					tc.configured, tc.received, allowOrigin, wantAllowOrigin)
+			}
 
 			csrfAdmitted := false
 			csrfRequest := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/", nil)

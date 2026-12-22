@@ -14,6 +14,17 @@ This project follows Semantic Versioning and Keep a Changelog.
   `packages.json`, the Makefiles, the cspell setup, the go-doc API baseline
   and the `.verification` evidence are removed.
 
+### Fixed
+
+- `cors` and `csrf` serialize a configured or received origin port as its
+  decimal value, as a browser does. A configured origin with a leading-zero
+  port, such as `https://partner.example:08443`, now matches the
+  `https://partner.example:8443` a browser sends. Before, `cors` kept the
+  entry as written, so it never matched and the origin was denied without a
+  configuration error, and `csrf.New` returned `ErrInvalidPolicy` for it.
+  This only admits origins that a policy already lists, and widens what
+  `csrf.New` accepts, so it ships in a minor release.
+
 ## 2.3.0 - 2026-12-16
 
 ### Changed

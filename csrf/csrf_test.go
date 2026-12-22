@@ -139,8 +139,6 @@ func TestInvalidPolicyIsRejected(t *testing.T) {
 		{"numeric last label", csrf.Policy{TrustedOrigins: []string{"http://example.123"}}},
 		{"IPv6 zone", csrf.Policy{TrustedOrigins: []string{"http://[fe80::1%25en0]"}}},
 		{"octal IPv4", csrf.Policy{TrustedOrigins: []string{"http://192.168.001.010"}}},
-		{"leading zero port", csrf.Policy{TrustedOrigins: []string{"https://partner.example:08443"}}},
-		{"zero-padded default port", csrf.Policy{TrustedOrigins: []string{"https://partner.example:0443"}}},
 		{"empty pattern", csrf.Policy{BypassPatterns: []string{""}}},
 		{"malformed pattern", csrf.Policy{BypassPatterns: []string{"POST /webhooks/{"}}},
 		{"conflicting patterns", csrf.Policy{BypassPatterns: []string{"POST /hooks/{a}", "POST /hooks/{b}"}}},
@@ -154,7 +152,7 @@ func TestInvalidPolicyIsRejected(t *testing.T) {
 	for _, origin := range []string{
 		"https://partner.example", "http://127.0.0.1:8080", "http://[::1]", "https://xn--bcher-kva.example", "https://partner.example:8443",
 		"HTTPS://Partner.example", "https://partner.example:443", "https://bücher.example", "http://127.1", "http://[2001:0db8:0::1]",
-		"http://[::ffff:1.2.3.4]", "https://partner.example?",
+		"http://[::ffff:1.2.3.4]", "https://partner.example?", "https://partner.example:08443", "https://partner.example:0443",
 	} {
 		if _, err := csrf.New(csrf.Policy{TrustedOrigins: []string{origin}}); err != nil {
 			t.Fatalf("canonical origin %q rejected: %v", origin, err)
