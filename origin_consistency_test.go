@@ -46,6 +46,7 @@ func TestCORSAndCSRFClassifyOriginsIdentically(t *testing.T) {
 		{"leading-zero port", "https://partner.example:08443", "https://partner.example:8443", admit},
 		{"leading-zero port, other port", "https://partner.example:08443", "https://partner.example:443", deny},
 		{"zero-padded default port", "https://partner.example:0443", "https://partner.example", admit},
+		{"received leading-zero port", "https://partner.example:8443", "https://partner.example:08443", admit},
 		{"other port", "https://partner.example", "https://partner.example:8443", deny},
 		{"other scheme", "https://partner.example", "http://partner.example", deny},
 		{"domain trailing dot", "https://partner.example.", "https://partner.example.", admit},
@@ -59,6 +60,14 @@ func TestCORSAndCSRFClassifyOriginsIdentically(t *testing.T) {
 		{"other URL scheme", "ftp://partner.example", "ftp://partner.example", invalid},
 		{"underscore host", "https://a_b.example", "https://a_b.example", invalid},
 	} {
+		// cors echoes the browser serialization of the received Origin.
+		wantAllowOrigin := map[string]string{
+			"leading-zero port":          "https://partner.example:8443",
+			"received leading-zero port": "https://partner.example:8443",
+			"zero-padded default port":   "https://partner.example",
+			"uppercase received origin":  "https://partner.example",
+			"received default port":      "https://partner.example",
+		}[tc.name]
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			corsMiddleware, corsErr := cors.New(cors.Policy{AllowedOrigins: []string{tc.configured}})
@@ -77,7 +86,12 @@ func TestCORSAndCSRFClassifyOriginsIdentically(t *testing.T) {
 			corsRequest.Header.Set("Origin", tc.received)
 			corsRecorder := httptest.NewRecorder()
 			corsMiddleware(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})).ServeHTTP(corsRecorder, corsRequest)
-			corsAdmitted := corsRecorder.Header().Get("Access-Control-Allow-Origin") != ""
+			allowOrigin := corsRecorder.Header().Get("Access-Control-Allow-Origin")
+			corsAdmitted := allowOrigin != ""
+			if wantAllowOrigin != "" && allowOrigin != wantAllowOrigin {
+				t.Fatalf("configured %q, Origin %q: Access-Control-Allow-Origin = %q, want %q",
+					tc.configured, tc.received, allowOrigin, wantAllowOrigin)
+			}
 
 			csrfAdmitted := false
 			csrfRequest := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/", nil)

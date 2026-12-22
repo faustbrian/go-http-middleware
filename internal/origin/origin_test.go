@@ -41,12 +41,13 @@ func TestZeroPaddedPortsSerializeAsTheirDecimalValue(t *testing.T) {
 	t.Parallel()
 
 	for raw, canonical := range map[string]string{
-		"https://partner.example:08443": "https://partner.example:8443",
-		"https://partner.example:0443":  "https://partner.example",
-		"http://partner.example:0080":   "http://partner.example",
-		"https://partner.example:00":    "https://partner.example:0",
-		"http://[::1]:0080":             "http://[::1]",
-		"http://[::1]:08080":            "http://[::1]:8080",
+		"https://partner.example:08443":        "https://partner.example:8443",
+		"https://partner.example:0443":         "https://partner.example",
+		"http://partner.example:0080":          "http://partner.example",
+		"https://partner.example:00":           "https://partner.example:0",
+		"http://[::1]:0080":                    "http://[::1]",
+		"http://[::1]:08080":                   "http://[::1]:8080",
+		"https://partner.example:000000008443": "https://partner.example:8443",
 	} {
 		for name, serialize := range map[string]func(string) (string, bool){"Configured": Configured, "Received": Received} {
 			if got, ok := serialize(raw); !ok || got != canonical {

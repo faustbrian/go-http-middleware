@@ -34,9 +34,9 @@ func (e *ConfigError) Unwrap() error { return ErrInvalidPolicy }
 // Policy is copied during construction; Deny is borrowed.
 type Policy struct {
 	// TrustedOrigins admits unsafe requests from these http(s)://host[:port] origins. Entries and the received Origin
-	// are compared after the same browser serialization the cors package uses, so case, default ports and IP-literal
-	// spelling and leading zeros in a port do not matter. IPv4 labels with a leading zero, "null" and "*" are
-	// rejected; at most 256.
+	// are compared after the same browser serialization the cors package uses, so case, default ports, leading zeros
+	// in a port and IP-literal spelling do not matter. IPv4 labels with a leading zero, "null" and "*" are rejected;
+	// at most 256.
 	TrustedOrigins []string
 	// BypassPatterns are net/http ServeMux patterns, such as "POST /webhooks/{id}", whose direct matches skip the
 	// check entirely. Use them only for endpoints that accept no ambient credentials (cookies, HTTP authentication or

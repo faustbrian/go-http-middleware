@@ -4,6 +4,16 @@ This project follows Semantic Versioning and Keep a Changelog.
 
 ## Unreleased
 
+### Changed
+
+- Run CI with this repository's own `scripts/check.sh` and standard tools
+  pinned in `tools/go.mod`: `go vet`, race-enabled tests, glippy, govulncheck,
+  gosec, gitleaks and apidiff, plus the conformance check, the sibling
+  harness against its pinned releases and a fuzz smoke. The repository no
+  longer depends on go-library-tools; `.golib.yaml`, `modules.json`,
+  `packages.json`, the Makefiles, the cspell setup, the go-doc API baseline
+  and the `.verification` evidence are removed.
+
 ### Fixed
 
 - `cors` and `csrf` serialize a configured or received origin port as its
@@ -14,16 +24,6 @@ This project follows Semantic Versioning and Keep a Changelog.
   configuration error, and `csrf.New` returned `ErrInvalidPolicy` for it.
   This only admits origins that a policy already lists, and widens what
   `csrf.New` accepts, so it ships in a minor release.
-
-### Changed
-
-- Run CI with this repository's own `scripts/check.sh` and standard tools
-  pinned in `tools/go.mod`: `go vet`, race-enabled tests, glippy, govulncheck,
-  gosec, gitleaks and apidiff, plus the conformance check, the sibling
-  harness against its pinned releases and a fuzz smoke. The repository no
-  longer depends on go-library-tools; `.golib.yaml`, `modules.json`,
-  `packages.json`, the Makefiles, the cspell setup, the go-doc API baseline
-  and the `.verification` evidence are removed.
 
 ## 2.3.0 - 2026-12-16
 
