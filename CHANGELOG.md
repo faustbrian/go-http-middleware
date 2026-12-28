@@ -4,6 +4,8 @@ This project follows Semantic Versioning and Keep a Changelog.
 
 ## Unreleased
 
+## 2.5.0 - 2026-12-28
+
 ### Added
 
 - Capture a handler's response with `responselimit.New` before sending it.

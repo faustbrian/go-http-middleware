@@ -20,6 +20,7 @@ privileged but may misconfigure policy.
 | configured content types | 64 default, 256 hard maximum and header-byte budget |
 | compression exclusions | 64 values, 256 bytes each |
 | compression buffer | 1 MiB default, 16 MiB hard maximum |
+| synchronous response body | caller required, 16 MiB hard maximum per capture |
 | timeout response buffer | caller required, 16 MiB hard maximum |
 | handler deadline or timeout | 24 hours hard maximum |
 | retained timeout handlers | 1024 default, 65,536 hard maximum |
