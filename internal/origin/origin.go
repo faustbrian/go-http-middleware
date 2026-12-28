@@ -8,7 +8,6 @@ package origin
 
 import (
 	"errors"
-	"math"
 	"net/netip"
 	"net/url"
 	"strconv"
@@ -209,15 +208,9 @@ func parseIPv4Number(label string) (uint64, bool) {
 		return 0, false
 	}
 	number, err := strconv.ParseUint(label, base, 64)
-	if errors.Is(err, strconv.ErrRange) {
-		// An in-syntax value too large for uint64 is still a number; the
-		// caller rejects it as out of range.
-		return math.MaxUint64, true
-	}
-	if err != nil {
-		return 0, false
-	}
-	return number, true
+	// ParseUint returns the maximum value on overflow. It is still a number
+	// for host classification, but it cannot fit in an IPv4 address.
+	return number, err == nil || errors.Is(err, strconv.ErrRange)
 }
 
 // serializeIPv6 compresses the first longest run of two or more zero pieces
