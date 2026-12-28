@@ -1,0 +1,30 @@
+name: Source provenance
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  attest:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Archive the selected main commit
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git -c tar.umask=0022 archive --format=tar --prefix=go-http-middleware/ \
+            --output=go-http-middleware.tar "$GITHUB_SHA"
+          sha256sum go-http-middleware.tar
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: go-http-middleware.tar
+          create-storage-record: false
