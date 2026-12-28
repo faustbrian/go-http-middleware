@@ -39,6 +39,7 @@ jobs:
           go test -run='^$' -fuzz='^FuzzDescriptorNames$' -fuzztime=10000x -timeout=20m .
           go test -run='^$' -fuzz='^FuzzInboundIdentifier$' -fuzztime=10000x -timeout=20m ./requestid
           go test -run='^$' -fuzz='^FuzzBodyLimit$' -fuzztime=10000x -timeout=20m ./bodylimit
+          go test -run='^$' -fuzz='^FuzzSplitWrites$' -fuzztime=10000x -timeout=20m ./responselimit
           go test -run='^$' -fuzz='^FuzzForwardedField$' -fuzztime=10000x -timeout=20m ./proxy
           go test -run='^$' -fuzz='^FuzzOriginAndPreflight$' -fuzztime=10000x -timeout=20m ./cors
           go test -run='^$' -fuzz='^FuzzCanonicalOriginIsIdempotent$' -fuzztime=10000x -timeout=20m ./internal/origin

@@ -39,3 +39,44 @@ Configured proxy prefixes, content types, compression exclusions, deadlines,
 and admission waits have operation-specific bounds, not one process-wide memory
 or execution-time ceiling. See [existing limits](behavior.md#existing-implementation-limits)
 for deferred chain admission, negotiation and buffered-timeout caveats.
+
+## Capture before sending
+
+Use `responselimit.New` for a synchronous handler whose output needs inspection
+before any part reaches the client. The buffer has no network writer. For
+example, to refuse an oversized payload without copying its headers:
+
+```go
+response, err := responselimit.New(1 << 20)
+if err != nil {
+    http.Error(writer, "invalid response limit", http.StatusInternalServerError)
+    return
+}
+next.ServeHTTP(response, request)
+if response.Overflowed() {
+    writer.WriteHeader(http.StatusInternalServerError)
+    return
+}
+for key, values := range response.Header() {
+    writer.Header()[key] = append([]string(nil), values...)
+}
+writer.WriteHeader(response.Status())
+_, _ = writer.Write(response.Bytes())
+```
+
+The header map starts empty. Seed it with independent copies if the handler
+must see outer headers. It stays mutable, even after the first status. The
+first status wins, including a 1xx code. A write selects 200 if no status
+was set. An empty capture reports 200 without committing anything.
+
+The limit is 1 byte to 16 MiB of payload, not a budget for headers or total
+heap. A write that does not fit returns zero and `ErrResponseTooLarge`.
+The buffer keeps earlier bytes. A smaller later write can still fit, so
+always check `Overflowed` before reading the result, even if the last write
+succeeded. Treat `Bytes` as a borrowed, read-only view. If a transformation
+can expand the response, check its final length separately.
+
+Use a fresh buffer per request. Wait for the handler to return before using
+its output. The buffer never starts a goroutine, closes a connection, imposes
+a deadline, or catches a panic. It is not a streaming or upgrade transport.
+Use a real writer for informational responses, trailers and streaming.

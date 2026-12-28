@@ -595,14 +595,19 @@ The authoritative typed record is preserved verbatim for human and machine revie
     "TestTrackingWrappersPreserveExactOptionalInterfaces",
     "TestNestedTransparentWrappersPreserveResponseControllerCapabilities",
     "TestBufferedWrappersWithholdUnsupportedCapabilities",
+    "TestOverflowRejectsWholeChunkAndRemainsObservable",
+    "TestCapture",
     "TestRealListenerHTTP1AndHTTP2PreserveFlushAndTrailers",
     "TestRealHTTP1HijackSurvivesTrackingWrappers"
   ],
   "fixture_evidence": [],
-  "fuzz_evidence": [],
+  "fuzz_evidence": [
+    "FuzzSplitWrites"
+  ],
   "interoperability_evidence": [],
   "public_apis": [
     "middlewaretest.ResponseWriter wrappers",
+    "responselimit.Buffer",
     "All public middleware wrappers"
   ],
   "documentation": [

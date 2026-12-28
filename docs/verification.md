@@ -26,9 +26,10 @@ production service.
 | dependencies | govulncheck and dependency review pass |
 | static quality | vet, glippy, gosec and the API compatibility check pass |
 
-Fuzzing covers descriptor names, request IDs, request body limits, forwarding
-fields, CORS origins and preflights, media negotiation, content coding, and
-configured security headers, and observation bounds.
+Fuzzing covers descriptor names, request IDs, request body limits, split
+response writes, forwarding fields, CORS origins and preflights, media
+negotiation, content coding, configured security headers and observation
+bounds.
 
 Benchmarks cover empty and deep chains, request IDs, proxy parsing, CORS
 preflights, compression, and contended admission. Results are machine-specific;
