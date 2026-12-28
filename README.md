@@ -83,6 +83,7 @@ authorization, rate limiting, idempotency, routing, or server lifecycle.
 | `requestid` | request/correlation IDs | inbound values untrusted by default |
 | `recovery` | panic containment | never rewrites committed responses |
 | `bodylimit` | encoded request byte limit | no payload decoding |
+| `responselimit` | [synchronous response capture](docs/api.md#capture-before-sending) | no streaming or automatic replay |
 | `deadline` | context and buffered handler timeouts | no arbitrary-code interruption |
 | `proxy` | effective peer/host/scheme/prefix | explicit trusted networks only |
 | `trustedhost` | `Host` allowlist | no forwarding headers consulted |

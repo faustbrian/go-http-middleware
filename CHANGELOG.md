@@ -4,6 +4,12 @@ This project follows Semantic Versioning and Keep a Changelog.
 
 ## Unreleased
 
+### Added
+
+- Capture a handler's response with `responselimit.New` before sending it.
+  The caller chooses the byte limit and the reply to send if a write
+  exceeds it. This adds no deadline or background worker.
+
 ## 2.4.0 - 2026-12-22
 
 ### Changed

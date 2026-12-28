@@ -98,6 +98,7 @@ encoder before propagating.
 | context deadline expires | context is canceled; handler is not interrupted |
 | buffered timeout expires | bounded safe error; late writes fail |
 | timeout response overflows | safe `500`; buffered bytes are not committed |
+| synchronous capture overflows | reject the entire write and flag overflow; the caller owns the reply |
 | timeout worker capacity is full | immediate configured 5xx rejection |
 | admission permit available | execute and release on every return or panic |
 | bounded waiter canceled or shutdown | reject without leaking a permit |
