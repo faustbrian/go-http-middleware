@@ -13,6 +13,7 @@ func TestExactRejectsEveryNonCanonicalSpelling(t *testing.T) {
 		{"canonical IPv4", "http://127.0.0.1", "http://127.0.0.1"},
 		{"canonical IPv6", "http://[2001:db8::1]:8080", "http://[2001:db8::1]:8080"},
 		{"domain trailing dot is part of the host", "https://partner.example.", "https://partner.example."},
+		{"empty label after removing one trailing dot", "https://partner.example..", "https://partner.example.."},
 		{"opaque origin", "null", "null"},
 		{"uppercase scheme", "HTTPS://partner.example", "https://partner.example"},
 		{"uppercase host", "https://Partner.EXAMPLE", "https://partner.example"},
