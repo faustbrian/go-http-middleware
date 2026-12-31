@@ -29,7 +29,7 @@ func TestRequestTimeoutRange(t *testing.T) {
 			if err != nil {
 				t.Fatalf("NewRequest(%v): %v", timeout, err)
 			}
-			req := httptest.NewRequest(http.MethodGet, "/", nil)
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil)
 			writer := httptest.NewRecorder()
 			want := time.Now().Add(timeout)
 			var child context.Context
