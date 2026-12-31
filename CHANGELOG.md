@@ -4,6 +4,8 @@ This project follows Semantic Versioning and Keep a Changelog.
 
 ## Unreleased
 
+## 2.6.0 - 2026-12-31
+
 ### Added
 
 - Use `deadline.NewRequest` for synchronous handlers when the application
