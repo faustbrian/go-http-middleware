@@ -1,7 +1,8 @@
-// Package deadline offers synchronous context deadlines with New and bounded
-// non-streaming response timeouts with NewTimeout. Only the latter starts handler
-// workers; timed-out workers retain capacity until cooperative return. Neither
-// owns server read/write/idle, upstream, shutdown or process limits.
+// Package deadline offers synchronous context deadlines with New and
+// NewRequest, and bounded non-streaming response timeouts with NewTimeout.
+// Only NewTimeout starts handler workers; timed-out workers retain capacity
+// until cooperative return. None of these constructors owns server read/write/idle,
+// upstream, shutdown or process limits.
 package deadline
 
 import (
@@ -41,12 +42,23 @@ const maximumTimeout = 24 * time.Hour
 // request clone shares Body and Header with its parent. No timeout response,
 // goroutine, writer buffer or forced interruption is introduced; panics propagate.
 func New(policy Policy) (func(http.Handler) http.Handler, error) {
-	if policy.Timeout <= 0 || policy.Timeout > maximumTimeout {
+	if policy.Timeout > maximumTimeout {
+		return nil, &ConfigError{Field: "timeout"}
+	}
+	return NewRequest(policy.Timeout)
+}
+
+// NewRequest sets a synchronous request deadline like New, but accepts any
+// positive duration. Use it when the application owns the upper bound. A
+// nonpositive timeout returns a ConfigError. The handler runs with the original
+// writer and a child context canceled on return or panic, even for long requests.
+func NewRequest(timeout time.Duration) (func(http.Handler) http.Handler, error) {
+	if timeout <= 0 {
 		return nil, &ConfigError{Field: "timeout"}
 	}
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			ctx, cancel := context.WithTimeout(r.Context(), policy.Timeout)
+			ctx, cancel := context.WithTimeout(r.Context(), timeout)
 			defer cancel()
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})

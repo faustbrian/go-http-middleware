@@ -4,6 +4,12 @@ This project follows Semantic Versioning and Keep a Changelog.
 
 ## Unreleased
 
+### Added
+
+- Use `deadline.NewRequest` for synchronous handlers when the application
+  sets its own timeout limit. It accepts any positive duration. `deadline.New`
+  and `deadline.NewTimeout` still reject timeouts over 24 hours.
+
 ## 2.5.0 - 2026-12-28
 
 ### Added
