@@ -90,6 +90,8 @@
       ],
       "executable_evidence": [
         "TestDeadlineNeverExtendsParent",
+        "TestRequestTimeoutRange",
+        "TestRequestWaitsForHandlerAndPropagatesPanic",
         "TestDeadlineCancelsContextIgnoringNoCodeInterruptionPromise",
         "TestBufferedTimeoutReturnsSafeBoundedResponse",
         "TestTimeoutBoundsContextIgnoringHandlers",

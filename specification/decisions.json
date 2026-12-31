@@ -213,6 +213,8 @@
       "wire_consequences": "Only the documented HTTP fields, status, or response behavior can change.",
       "executable_evidence": [
         "TestDeadlineNeverExtendsParent",
+        "TestRequestTimeoutRange",
+        "TestRequestWaitsForHandlerAndPropagatesPanic",
         "TestDeadlineCancelsContextIgnoringNoCodeInterruptionPromise",
         "TestBufferedTimeoutReturnsSafeBoundedResponse",
         "TestTimeoutBoundsContextIgnoringHandlers",
@@ -223,6 +225,7 @@
       "interoperability_evidence": [],
       "public_apis": [
         "deadline.New",
+        "deadline.NewRequest",
         "deadline.NewTimeout"
       ],
       "documentation": [

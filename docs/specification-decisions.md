@@ -253,6 +253,8 @@ The authoritative typed record is preserved verbatim for human and machine revie
   "wire_consequences": "Only the documented HTTP fields, status, or response behavior can change.",
   "executable_evidence": [
     "TestDeadlineNeverExtendsParent",
+    "TestRequestTimeoutRange",
+    "TestRequestWaitsForHandlerAndPropagatesPanic",
     "TestDeadlineCancelsContextIgnoringNoCodeInterruptionPromise",
     "TestBufferedTimeoutReturnsSafeBoundedResponse",
     "TestTimeoutBoundsContextIgnoringHandlers",
@@ -263,6 +265,7 @@ The authoritative typed record is preserved verbatim for human and machine revie
   "interoperability_evidence": [],
   "public_apis": [
     "deadline.New",
+    "deadline.NewRequest",
     "deadline.NewTimeout"
   ],
   "documentation": [

@@ -22,7 +22,8 @@ privileged but may misconfigure policy.
 | compression buffer | 1 MiB default, 16 MiB hard maximum |
 | synchronous response body | caller required, 16 MiB hard maximum per capture |
 | timeout response buffer | caller required, 16 MiB hard maximum |
-| handler deadline or timeout | 24 hours hard maximum |
+| `deadline.New` and `deadline.NewTimeout` | 24 hours hard maximum |
+| `deadline.NewRequest` | any positive duration; the caller must enforce its own upper bound |
 | retained timeout handlers | 1024 default, 65,536 hard maximum |
 | admission wait | 1 minute hard maximum |
 | route metadata | 128 bytes |
